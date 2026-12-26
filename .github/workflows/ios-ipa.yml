@@ -1,0 +1,152 @@
+name: iOS · İmzasız IPA
+
+# macOS dakikaları pahalıdır (özel depolarda 10 kat sayılır); bu yüzden her
+# push'ta değil, elle ya da sürüm etiketiyle (v1.0.0 gibi) çalışır.
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+
+concurrency:
+  group: ios-ipa-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Arşivle ve paketle
+    runs-on: macos-latest
+    timeout-minutes: 60
+    env:
+      SCHEME: Notiva
+      WORKSPACE: ios/Notiva.xcworkspace
+      ARCHIVE_PATH: ${{ github.workspace }}/build/Notiva.xcarchive
+      # CocoaPods çıktısı UTF-8 bekler.
+      LANG: en_US.UTF-8
+      LC_ALL: en_US.UTF-8
+
+    steps:
+      - name: Depoyu al
+        uses: actions/checkout@v4
+
+      - name: En güncel kararlı Xcode'u seç
+        uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+
+      - name: Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: JS bağımlılıkları
+        run: npm ci
+
+      - name: Tip denetimi ve testler
+        run: |
+          npm run typecheck
+          npm test -- --ci
+
+      - name: Ruby ve CocoaPods
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.3'
+          bundler-cache: true
+
+      - name: Pods önbelleği
+        uses: actions/cache@v4
+        with:
+          path: |
+            ios/Pods
+            ~/Library/Caches/CocoaPods
+          key: pods-${{ runner.os }}-${{ hashFiles('package-lock.json', 'ios/Podfile') }}
+          restore-keys: |
+            pods-${{ runner.os }}-
+
+      - name: Araç sürümleri
+        run: |
+          xcodebuild -version
+          node -v
+          bundle exec pod --version
+
+      - name: pod install
+        run: |
+          set -o pipefail
+          mkdir -p build
+          (cd ios && bundle exec pod install) 2>&1 | tee build/pod-install.log
+
+      - name: Arşivle (imzasız)
+        run: |
+          set -o pipefail
+          mkdir -p build
+          xcodebuild archive \
+            -workspace "$WORKSPACE" \
+            -scheme "$SCHEME" \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$ARCHIVE_PATH" \
+            CURRENT_PROJECT_VERSION="${{ github.run_number }}" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGN_ENTITLEMENTS="" \
+            DEVELOPMENT_TEAM="" \
+            2>&1 | tee build/xcodebuild.log | grep -E "^(error|warning: .*deprecat|\*\* )|error:|Archive Succeeded|ARCHIVE (SUCCEEDED|FAILED)" || true
+          test -d "$ARCHIVE_PATH/Products/Applications/$SCHEME.app"
+
+      # Başarısızlıkta en önemli hata satırları iş özeti ve ek açıklama olarak
+      # yazılır; günlüğün tamamı ayrıca "xcodebuild-log" olarak yüklenir.
+      - name: Hata ayrıntısı
+        if: failure()
+        run: |
+          for log in build/pod-install.log build/xcodebuild.log; do
+            [ -f "$log" ] || continue
+            echo "::group::$log · hatalar"
+            grep -E "error:|fatal error|ld: |Undefined symbols|\[!\]|ARCHIVE FAILED" "$log" | sed -E 's/^[[:space:]]+//' | awk '!seen[$0]++' | head -60 || true
+            echo "::endgroup::"
+          done
+          LOG=build/xcodebuild.log
+          [ -f "$LOG" ] || LOG=build/pod-install.log
+          grep -E "error:|fatal error|ld: |Undefined symbols|\[!\]" "$LOG" | sed -E 's/^[[:space:]]+//' | awk '!seen[$0]++' | head -9 | while IFS= read -r line; do
+            echo "::error title=iOS derleme hatası::${line:0:600}"
+          done
+          echo "::group::Günlüğün son 120 satırı"
+          tail -n 120 "$LOG" || true
+          echo "::endgroup::"
+
+      - name: IPA oluştur
+        run: |
+          APP="$ARCHIVE_PATH/Products/Applications/$SCHEME.app"
+          rm -rf build/Payload
+          mkdir -p build/Payload
+          cp -R "$APP" build/Payload/
+          (cd build && zip -qry "Notiva-unsigned.ipa" Payload)
+          ls -lh build/Notiva-unsigned.ipa
+          echo "### İmzasız IPA hazır" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Paket kimliği: \`$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist")\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Sürüm: $(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Info.plist") ($(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$APP/Info.plist"))" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Boyut: $(du -h build/Notiva-unsigned.ipa | cut -f1)" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: IPA'yı yükle
+        uses: actions/upload-artifact@v4
+        with:
+          name: Notiva-unsigned-ipa
+          path: build/Notiva-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Derleme günlüğünü yükle
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: xcodebuild-log
+          path: |
+            build/xcodebuild.log
+            build/pod-install.log
+          if-no-files-found: ignore
+          retention-days: 7
