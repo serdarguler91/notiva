@@ -3,9 +3,7 @@ import {
   Animated,
   Easing,
   Keyboard,
-  KeyboardAvoidingView,
   PanResponder,
-  Platform,
   Pressable,
   StyleSheet,
   View,
@@ -122,11 +120,7 @@ export function Sheet({ visible, onClose, onClosed, children, tall }: Props) {
           accessibilityRole="button"
         />
       </Animated.View>
-      <KeyboardAvoidingView
-        style={styles.host}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        pointerEvents="box-none"
-      >
+      <View style={styles.host} pointerEvents="box-none">
         {tall ? (
           <Animated.View
             style={[
@@ -166,7 +160,7 @@ export function Sheet({ visible, onClose, onClosed, children, tall }: Props) {
             </Glass>
           </Animated.View>
         )}
-      </KeyboardAvoidingView>
+      </View>
     </View>
   );
 }

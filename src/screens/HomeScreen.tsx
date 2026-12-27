@@ -75,9 +75,13 @@ type Tab = 'today' | 'upcoming' | 'completed';
 
 const animateLayout = () => {
   if (Platform.OS !== 'web') {
-    LayoutAnimation.configureNext(
-      LayoutAnimation.create(260, 'easeInEaseOut', 'opacity'),
-    );
+    // Yalnızca yer değiştirme ve silinme canlandırılır. "create" bilerek yok:
+    // yeni eklenen cam yüzeylere saydamlık animasyonu uygulanmasın.
+    LayoutAnimation.configureNext({
+      duration: 260,
+      update: { type: 'easeInEaseOut' },
+      delete: { type: 'easeInEaseOut', property: 'opacity' },
+    });
   }
 };
 
@@ -129,6 +133,17 @@ export function HomeScreen() {
   const session = useRef(0);
   const toastKey = useRef(0);
   const searchRef = useRef<React.ComponentRef<typeof TextInput>>(null);
+
+  /** 0: olağan görünüm, 1: arama (alt çubuk ve arama düğmesi dışarı kayar) */
+  const chrome = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    Animated.timing(chrome, {
+      toValue: searching ? 1 : 0,
+      duration: 260,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: NATIVE_DRIVER,
+    }).start();
+  }, [searching, chrome]);
 
   const sections = useMemo(
     () => buildSections(reminders, now),
@@ -302,14 +317,14 @@ export function HomeScreen() {
 
   const startSearch = () => {
     haptics.light();
-    animateLayout();
+
     setSearching(true);
     setTimeout(() => searchRef.current?.focus(), 60);
   };
 
   const stopSearch = () => {
     Keyboard.dismiss();
-    animateLayout();
+
     setSearching(false);
     setQuery('');
   };
@@ -556,15 +571,6 @@ export function HomeScreen() {
                   Notiva
                 </Txt>
               </View>
-              <PressableScale
-                onPress={startSearch}
-                haptic={false}
-                accessibilityLabel="Ara"
-              >
-                <Glass style={styles.iconButton} interactive>
-                  <Icon name="search" size={21} color={t.text} />
-                </Glass>
-              </PressableScale>
             </View>
 
             <Txt variant="caption" tone="tertiary" style={styles.overline}>
@@ -578,6 +584,35 @@ export function HomeScreen() {
         )}
       </View>
 
+      <Animated.View
+        style={[
+          styles.searchButton,
+          {
+            top: insets.top + 10,
+            transform: [
+              {
+                translateX: chrome.interpolate({
+                  inputRange: [0, 1],
+                  outputRange: [0, 120],
+                }),
+              },
+            ],
+          },
+        ]}
+        pointerEvents={searching ? 'none' : 'box-none'}
+        aria-hidden={searching}
+      >
+        <PressableScale
+          onPress={startSearch}
+          haptic={false}
+          accessibilityLabel="Ara"
+        >
+          <Glass style={styles.iconButton} interactive>
+            <Icon name="search" size={21} color={t.text} />
+          </Glass>
+        </PressableScale>
+      </Animated.View>
+
       <ScrollView
         style={styles.flex}
         contentContainerStyle={{
@@ -585,6 +620,7 @@ export function HomeScreen() {
         }}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
+        automaticallyAdjustKeyboardInsets
         showsVerticalScrollIndicator={false}
       >
         {permission === 'denied' && !searching && (
@@ -612,58 +648,71 @@ export function HomeScreen() {
       </ScrollView>
 
       {!searching && (
-        <>
-          <View
-            style={[styles.fade, { height: fabBottom + TAB_BAR_HEIGHT + 44 }]}
-            pointerEvents="none"
-          >
-            <Svg width="100%" height="100%">
-              <Defs>
-                <LinearGradient id="fade" x1="0" y1="0" x2="0" y2="1">
-                  <Stop offset="0" stopColor={t.bg} stopOpacity={0} />
-                  <Stop offset="0.7" stopColor={t.bg} stopOpacity={0.95} />
-                  <Stop offset="1" stopColor={t.bg} stopOpacity={1} />
-                </LinearGradient>
-              </Defs>
-              <Rect width="100%" height="100%" fill="url(#fade)" />
-            </Svg>
-          </View>
-          <View
-            style={[styles.bottomBar, { bottom: fabBottom }]}
-            pointerEvents="box-none"
-          >
-            <TabBar<Tab>
-              value={tab}
-              onChange={setTab}
-              tabs={[
-                {
-                  key: 'today',
-                  label: 'Bugün',
-                  icon: 'sun',
-                  badge: sections.today.length,
-                },
-                { key: 'upcoming', label: 'Yaklaşan', icon: 'calendar' },
-                { key: 'completed', label: 'Tamamlanan', icon: 'checkCircle' },
-              ]}
-            />
-            <PressableScale
-              onPress={openNew}
-              haptic={false}
-              pressedScale={0.92}
-              accessibilityLabel="Yeni hatırlatıcı"
-            >
-              <Glass style={styles.fab} tint={t.accent} interactive>
-                <Icon
-                  name="plus"
-                  size={28}
-                  color={t.onAccent}
-                  strokeWidth={2.4}
-                />
-              </Glass>
-            </PressableScale>
-          </View>
-        </>
+        <View
+          style={[styles.fade, { height: fabBottom + TAB_BAR_HEIGHT + 44 }]}
+          pointerEvents="none"
+        >
+          <Svg width="100%" height="100%">
+            <Defs>
+              <LinearGradient id="fade" x1="0" y1="0" x2="0" y2="1">
+                <Stop offset="0" stopColor={t.bg} stopOpacity={0} />
+                <Stop offset="0.7" stopColor={t.bg} stopOpacity={0.95} />
+                <Stop offset="1" stopColor={t.bg} stopOpacity={1} />
+              </LinearGradient>
+            </Defs>
+            <Rect width="100%" height="100%" fill="url(#fade)" />
+          </Svg>
+        </View>
       )}
+      {/*
+        Cam yüzeyler (sekme çubuğu, artı, arama düğmesi) hiç sökülmez ve
+        saydamlıkları canlandırılmaz; arama sırasında ekran dışına kayarlar.
+        iOS'ta cam malzeme, yeniden takılırken ya da saydamlığı değişirken
+        çizilmeyi bırakabiliyor.
+      */}
+      <Animated.View
+        style={[
+          styles.bottomBar,
+          {
+            bottom: fabBottom,
+            transform: [
+              {
+                translateY: chrome.interpolate({
+                  inputRange: [0, 1],
+                  outputRange: [0, fabBottom + TAB_BAR_HEIGHT + 40],
+                }),
+              },
+            ],
+          },
+        ]}
+        pointerEvents={searching ? 'none' : 'box-none'}
+        aria-hidden={searching}
+      >
+        <TabBar<Tab>
+          value={tab}
+          onChange={setTab}
+          tabs={[
+            {
+              key: 'today',
+              label: 'Bugün',
+              icon: 'sun',
+              badge: sections.today.length,
+            },
+            { key: 'upcoming', label: 'Yaklaşan', icon: 'calendar' },
+            { key: 'completed', label: 'Tamamlanan', icon: 'checkCircle' },
+          ]}
+        />
+        <PressableScale
+          onPress={openNew}
+          haptic={false}
+          pressedScale={0.92}
+          accessibilityLabel="Yeni hatırlatıcı"
+        >
+          <Glass style={styles.fab} tint={t.accent} interactive>
+            <Icon name="plus" size={28} color={t.onAccent} strokeWidth={2.4} />
+          </Glass>
+        </PressableScale>
+      </Animated.View>
 
       <Toast
         toast={toast}
@@ -833,6 +882,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   fade: { position: 'absolute', left: 0, right: 0, bottom: 0 },
+  searchButton: { position: 'absolute', right: 20 },
   bottomBar: {
     position: 'absolute',
     left: 16,

@@ -71,12 +71,12 @@ export function DueBanner({ onComplete, onSnooze }: Props) {
         styles.root,
         {
           top: insets.top + 10,
-          opacity: anim,
+          // Saydamlık değil konum canlandırılır (cam malzeme için).
           transform: [
             {
               translateY: anim.interpolate({
                 inputRange: [0, 1],
-                outputRange: [-24, 0],
+                outputRange: [-(insets.top + 260), 0],
               }),
             },
           ],

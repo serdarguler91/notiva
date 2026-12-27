@@ -55,59 +55,63 @@ export function ImageViewer({ path, onClose }: Props) {
   }
 
   return (
-    <Animated.View
-      style={[StyleSheet.absoluteFill, styles.backdrop, { opacity: a }]}
-      accessibilityViewIsModal
-    >
-      <ScrollView
-        style={StyleSheet.absoluteFill}
-        contentContainerStyle={{ width, height }}
-        maximumZoomScale={4}
-        minimumZoomScale={1}
-        centerContent
-        bouncesZoom
-        showsHorizontalScrollIndicator={false}
-        showsVerticalScrollIndicator={false}
+    <View style={StyleSheet.absoluteFill} accessibilityViewIsModal>
+      <Animated.View
+        style={[StyleSheet.absoluteFill, styles.backdrop, { opacity: a }]}
       >
-        <Pressable
-          onPress={onClose}
-          style={{ width, height }}
-          accessibilityLabel="Görseli kapat"
+        <ScrollView
+          style={StyleSheet.absoluteFill}
+          contentContainerStyle={{ width, height }}
+          maximumZoomScale={4}
+          minimumZoomScale={1}
+          centerContent
+          bouncesZoom
+          showsHorizontalScrollIndicator={false}
+          showsVerticalScrollIndicator={false}
         >
-          <Animated.View
-            style={[
-              StyleSheet.absoluteFill,
-              {
-                transform: [
-                  {
-                    scale: a.interpolate({
-                      inputRange: [0, 1],
-                      outputRange: [0.94, 1],
-                    }),
-                  },
-                ],
-              },
-            ]}
+          <Pressable
+            onPress={onClose}
+            style={{ width, height }}
+            accessibilityLabel="Görseli kapat"
           >
-            {uri && (
-              <Image
-                source={{ uri }}
-                style={StyleSheet.absoluteFill}
-                resizeMode="contain"
-                accessibilityLabel="Ekli görsel"
-              />
-            )}
-          </Animated.View>
-        </Pressable>
-      </ScrollView>
-      <View style={[styles.close, { top: insets.top + 12 }]}>
-        <PressableScale onPress={onClose} accessibilityLabel="Kapat">
-          <Glass style={styles.closeButton} interactive>
-            <Icon name="close" size={20} color="#FFFFFF" strokeWidth={2.2} />
-          </Glass>
-        </PressableScale>
-      </View>
-    </Animated.View>
+            <Animated.View
+              style={[
+                StyleSheet.absoluteFill,
+                {
+                  transform: [
+                    {
+                      scale: a.interpolate({
+                        inputRange: [0, 1],
+                        outputRange: [0.94, 1],
+                      }),
+                    },
+                  ],
+                },
+              ]}
+            >
+              {uri && (
+                <Image
+                  source={{ uri }}
+                  style={StyleSheet.absoluteFill}
+                  resizeMode="contain"
+                  accessibilityLabel="Ekli görsel"
+                />
+              )}
+            </Animated.View>
+          </Pressable>
+        </ScrollView>
+      </Animated.View>
+      {/* Cam düğme, saydamlığı canlandırılan katmanın dışında durur. */}
+      {path && (
+        <View style={[styles.close, { top: insets.top + 12 }]}>
+          <PressableScale onPress={onClose} accessibilityLabel="Kapat">
+            <Glass style={styles.closeButton} interactive>
+              <Icon name="close" size={20} color="#FFFFFF" strokeWidth={2.2} />
+            </Glass>
+          </PressableScale>
+        </View>
+      )}
+    </View>
   );
 }
 

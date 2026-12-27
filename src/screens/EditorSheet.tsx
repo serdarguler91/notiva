@@ -79,9 +79,11 @@ const REPEATS: Repeat[] = ['none', 'daily', 'weekly', 'monthly'];
 
 const animate = () => {
   if (Platform.OS !== 'web') {
-    LayoutAnimation.configureNext(
-      LayoutAnimation.create(220, 'easeInEaseOut', 'opacity'),
-    );
+    LayoutAnimation.configureNext({
+      duration: 220,
+      update: { type: 'easeInEaseOut' },
+      delete: { type: 'easeInEaseOut', property: 'opacity' },
+    });
   }
 };
 
@@ -345,6 +347,8 @@ function EditorBody({
         ]}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="interactive"
+        // Klavye açılınca sayfa yerinde kalır; kaydırma alanı kendini ayarlar.
+        automaticallyAdjustKeyboardInsets
         showsVerticalScrollIndicator={false}
       >
         <TextInput

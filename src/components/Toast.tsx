@@ -33,7 +33,7 @@ export function Toast({ toast, bottom, onHide }: Props) {
     if (!toast) {
       Animated.timing(anim, {
         toValue: 0,
-        duration: 160,
+        duration: 220,
         useNativeDriver: NATIVE_DRIVER,
       }).start(({ finished }) => finished && setShown(null));
       return;
@@ -59,18 +59,13 @@ export function Toast({ toast, bottom, onHide }: Props) {
         accessibilityLiveRegion="polite"
         style={[
           {
-            opacity: anim,
+            // Yalnızca konum canlandırılır: iOS'ta cam malzeme, saydamlığı
+            // değişen bir üst öğenin içinde çizilmeyi bırakabiliyor.
             transform: [
               {
                 translateY: anim.interpolate({
                   inputRange: [0, 1],
-                  outputRange: [16, 0],
-                }),
-              },
-              {
-                scale: anim.interpolate({
-                  inputRange: [0, 1],
-                  outputRange: [0.96, 1],
+                  outputRange: [bottom + 90, 0],
                 }),
               },
             ],
