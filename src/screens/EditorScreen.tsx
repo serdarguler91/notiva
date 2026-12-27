@@ -1,21 +1,32 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   Image,
-  LayoutAnimation,
   Platform,
   Pressable,
-  ScrollView,
   StyleSheet,
   TextInput,
   View,
 } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import {
+  useNavigation,
+  useRoute,
+  type RouteProp,
+} from '@react-navigation/native';
 
-import { SnoozeTiles } from '../components/ActionsSheet';
-import { Glass } from '../components/Glass';
+import {
+  animateLayout,
+  complete,
+  remove,
+  snooze,
+  uncomplete,
+} from '../app/actions';
+import { askPermission } from '../app/permission';
+import { showToast } from '../app/toast';
+import { useNow } from '../app/useNow';
 import { Icon, type IconName } from '../components/Icon';
 import { PressableScale } from '../components/PressableScale';
-import { Sheet } from '../components/Sheet';
+import { Screen } from '../components/Screen';
+import { SnoozeTiles } from '../components/SnoozeTiles';
 import { DatePicker, TimePicker } from '../components/pickers';
 import { Select } from '../components/Select';
 import { Txt } from '../components/Txt';
@@ -26,17 +37,12 @@ import {
   formatDate,
   formatDayLabel,
   formatTime,
+  nextRoundHour,
   withDate,
   withTime,
 } from '../domain/dates';
 import { isCompleted } from '../domain/reminders';
-import {
-  REPEAT_SENTENCE,
-  type Reminder,
-  type ReminderDraft,
-  type Repeat,
-  type SnoozeOption,
-} from '../domain/types';
+import { REPEAT_SENTENCE, type Reminder, type Repeat } from '../domain/types';
 import {
   PICK_ERROR_MESSAGES,
   type PickSource,
@@ -47,29 +53,9 @@ import {
   useAttachmentUri,
 } from '../services/attachments';
 import { haptics } from '../services/haptics';
+import type { EditorStackParams } from '../navigation/RootNavigator';
+import { store } from '../store/store';
 import { radius, type, useTheme } from '../theme/theme';
-
-export interface EditorRequest {
-  /** Her açılışta artar; form durumunu sıfırlar */
-  session: number;
-  /** Düzenlenen hatırlatıcı; yeni kayıt için null */
-  reminder: Reminder | null;
-  /** Yeni kayıt için önerilen zaman */
-  initialDueAt: number;
-}
-
-interface Props {
-  request: EditorRequest | null;
-  now: number;
-  onClose: () => void;
-  onSubmit: (draft: ReminderDraft, existing: Reminder | null) => void;
-  onComplete: (r: Reminder) => void;
-  onUncomplete: (r: Reminder) => void;
-  onSnooze: (r: Reminder, option: SnoozeOption) => void;
-  onDelete: (r: Reminder) => void;
-  onMessage: (message: string) => void;
-  onViewImage: (path: string) => void;
-}
 
 // react-native-web henüz `submitBehavior` tanımıyor; Enter yeni satır açmasın.
 const WEB_BLUR_ON_SUBMIT =
@@ -77,73 +63,29 @@ const WEB_BLUR_ON_SUBMIT =
 
 const REPEATS: Repeat[] = ['none', 'daily', 'weekly', 'monthly'];
 
-const animate = () => {
-  if (Platform.OS !== 'web') {
-    LayoutAnimation.configureNext({
-      duration: 220,
-      update: { type: 'easeInEaseOut' },
-      delete: { type: 'easeInEaseOut', property: 'opacity' },
-    });
-  }
-};
+const animate = () => animateLayout(220);
 
-export function EditorSheet({ request, onClose, ...rest }: Props) {
-  // Kapanış animasyonu boyunca son isteği göstermeye devam et.
-  const last = useRef<EditorRequest | null>(request);
-  if (request) {
-    last.current = request;
-  }
-  const shown = last.current;
-  // Vazgeçildiğinde kaydedilmemiş görseli temizlemek için.
-  const cancelRef = useRef<() => void>(() => {});
-
-  return (
-    <Sheet
-      visible={!!request}
-      tall
-      onClose={() => {
-        cancelRef.current();
-        onClose();
-      }}
-    >
-      {shown && (
-        <EditorBody
-          key={shown.session}
-          request={shown}
-          onClose={onClose}
-          cancelRef={cancelRef}
-          {...rest}
-        />
-      )}
-    </Sheet>
-  );
-}
-
-interface BodyProps extends Omit<Props, 'request'> {
-  request: EditorRequest;
-  cancelRef: React.MutableRefObject<() => void>;
-}
-
-function EditorBody({
-  request,
-  now,
-  onClose,
-  onSubmit,
-  onComplete,
-  onUncomplete,
-  onSnooze,
-  onDelete,
-  onMessage,
-  onViewImage,
-  cancelRef,
-}: BodyProps) {
+/**
+ * Hatırlatıcı düzenleyici. iOS'un sayfa biçimli penceresinde (modal) açılır;
+ * "Vazgeç" ve "Kaydet" gezinme çubuğundaki sistem düğmeleridir.
+ */
+export function EditorScreen() {
   const t = useTheme();
-  const insets = useSafeAreaInsets();
-  const existing = request.reminder;
+  const navigation = useNavigation();
+  const params = useRoute<RouteProp<EditorStackParams, 'Form'>>().params;
+  const now = useNow();
+  // Pencere açıldığı andaki hali; düzenleme bunun üzerinden yapılır.
+  const [existing] = useState<Reminder | null>(() =>
+    params?.id ? store.get(params.id) ?? null : null,
+  );
+  const [initialDueAt] = useState(
+    () => params?.dueAt ?? nextRoundHour(Date.now()),
+  );
+  const saved = useRef(false);
 
   const [title, setTitle] = useState(existing?.title ?? '');
   const [note, setNote] = useState(existing?.note ?? '');
-  const [dueAt, setDueAt] = useState(existing?.dueAt ?? request.initialDueAt);
+  const [dueAt, setDueAt] = useState(existing?.dueAt ?? initialDueAt);
   const [repeat, setRepeat] = useState<Repeat>(existing?.repeat ?? 'none');
   const [image, setImage] = useState<string | null>(existing?.image ?? null);
   const [open, setOpen] = useState<'date' | 'time' | null>(null);
@@ -177,19 +119,22 @@ function EditorBody({
   const unsaved = useRef<string | null>(null);
   const titleRef = useRef<React.ComponentRef<typeof TextInput>>(null);
 
-  useEffect(() => {
-    cancelRef.current = () => {
-      deleteAttachment(unsaved.current);
-      unsaved.current = null;
-    };
-  }, [cancelRef]);
+  // Pencere kaydedilmeden kapanırsa (düğme ya da aşağı çekme) eklenen görsel silinir.
+  useEffect(
+    () => () => {
+      if (!saved.current) {
+        deleteAttachment(unsaved.current);
+      }
+    },
+    [],
+  );
 
   useEffect(() => {
     if (existing) {
       return;
     }
     // Sayfa yerine otursun, sonra klavye açılsın.
-    const id = setTimeout(() => titleRef.current?.focus(), 380);
+    const id = setTimeout(() => titleRef.current?.focus(), 550);
     return () => clearTimeout(id);
   }, [existing]);
 
@@ -204,11 +149,6 @@ function EditorBody({
     repeat !== existing.repeat ||
     image !== existing.image;
 
-  const cancel = () => {
-    cancelRef.current();
-    onClose();
-  };
-
   const save = () => {
     if (!canSave) {
       haptics.warning();
@@ -216,8 +156,16 @@ function EditorBody({
       return;
     }
     haptics.medium();
-    unsaved.current = null; // artık hatırlatıcıya ait
-    onSubmit({ title, note, dueAt, repeat, image }, existing);
+    saved.current = true; // eklenen görsel artık hatırlatıcıya ait
+    const draft = { title, note, dueAt, repeat, image };
+    animateLayout();
+    if (existing) {
+      store.update(existing.id, draft);
+    } else {
+      store.add(draft);
+      askPermission();
+    }
+    navigation.goBack();
   };
 
   const toggle = (section: 'date' | 'time') => {
@@ -240,7 +188,7 @@ function EditorBody({
       setImage(result.path);
       haptics.light();
     } else if (result.reason !== 'cancelled') {
-      onMessage(PICK_ERROR_MESSAGES[result.reason]);
+      showToast(PICK_ERROR_MESSAGES[result.reason]);
     }
   };
 
@@ -308,49 +256,26 @@ function EditorBody({
   );
 
   return (
-    <View style={styles.root}>
-      <View style={styles.header}>
-        <PressableScale onPress={cancel} accessibilityLabel="Vazgeç">
-          <Glass style={styles.headerButton} interactive>
-            <Icon name="close" size={20} color={t.text} strokeWidth={2.1} />
-          </Glass>
-        </PressableScale>
-        <Txt variant="headline">
-          {existing ? 'Hatırlatıcı' : 'Yeni hatırlatıcı'}
-        </Txt>
-        <PressableScale
-          onPress={save}
-          haptic={false}
-          accessibilityLabel={existing ? 'Kaydet' : 'Ekle'}
-          accessibilityState={{ disabled: !canSave }}
-        >
-          <Glass
-            style={styles.headerButton}
-            tint={canSave && dirty ? t.accent : undefined}
-            interactive
-          >
-            <Icon
-              name="check"
-              size={21}
-              color={canSave && dirty ? t.onAccent : t.textTertiary}
-              strokeWidth={2.5}
-            />
-          </Glass>
-        </PressableScale>
-      </View>
-
-      <ScrollView
-        style={styles.scroll}
-        contentContainerStyle={[
-          styles.content,
-          { paddingBottom: insets.bottom + 32 },
-        ]}
-        keyboardShouldPersistTaps="handled"
-        keyboardDismissMode="interactive"
-        // Klavye açılınca sayfa yerinde kalır; kaydırma alanı kendini ayarlar.
-        automaticallyAdjustKeyboardInsets
-        showsVerticalScrollIndicator={false}
-      >
+    <Screen
+      title={existing ? 'Hatırlatıcı' : 'Yeni hatırlatıcı'}
+      left={{
+        label: 'Vazgeç',
+        icon: 'close',
+        symbol: 'xmark',
+        onPress: () => navigation.goBack(),
+      }}
+      right={[
+        {
+          label: existing ? 'Kaydet' : 'Ekle',
+          icon: 'check',
+          symbol: 'checkmark',
+          prominent: true,
+          disabled: !(canSave && dirty),
+          onPress: save,
+        },
+      ]}
+    >
+      <View style={styles.content}>
         <TextInput
           ref={titleRef}
           value={title}
@@ -485,7 +410,7 @@ function EditorBody({
               <Pressable
                 onPress={() => {
                   haptics.light();
-                  onViewImage(image);
+                  navigation.navigate('Viewer', { path: image });
                 }}
                 onLayout={e => setPreviewWidth(e.nativeEvent.layout.width)}
                 accessibilityRole="button"
@@ -564,9 +489,17 @@ function EditorBody({
             <Txt variant="caption" tone="tertiary" style={styles.caption}>
               Ertele
             </Txt>
-            <SnoozeTiles onPick={option => onSnooze(existing, option)} />
+            <SnoozeTiles
+              onPick={option => {
+                navigation.goBack();
+                snooze(existing, option);
+              }}
+            />
             <PressableScale
-              onPress={() => onComplete(existing)}
+              onPress={() => {
+                navigation.goBack();
+                complete(existing);
+              }}
               haptic={false}
               style={[styles.primary, { backgroundColor: t.accent }]}
             >
@@ -589,7 +522,10 @@ function EditorBody({
 
         {existing && isCompleted(existing) && (
           <PressableScale
-            onPress={() => onUncomplete(existing)}
+            onPress={() => {
+              navigation.goBack();
+              uncomplete(existing);
+            }}
             style={[styles.primary, { backgroundColor: t.surface }]}
           >
             <Icon name="undo" size={20} color={t.text} />
@@ -601,7 +537,10 @@ function EditorBody({
 
         {existing && (
           <PressableScale
-            onPress={() => onDelete(existing)}
+            onPress={() => {
+              navigation.goBack();
+              remove(existing);
+            }}
             haptic="warning"
             style={styles.delete}
             accessibilityLabel="Hatırlatıcıyı sil"
@@ -612,31 +551,14 @@ function EditorBody({
             </Txt>
           </PressableScale>
         )}
-      </ScrollView>
-    </View>
+      </View>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1 },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 20,
-    paddingBottom: 12,
-    paddingTop: 2,
-  },
-  headerButton: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   strong: { fontWeight: '700' },
-  scroll: { flex: 1 },
-  content: { paddingHorizontal: 20, paddingTop: 10 },
+  content: { paddingHorizontal: 20, paddingTop: 6 },
   titleInput: {
     padding: 0,
     minHeight: 34,

@@ -239,6 +239,17 @@ await json(`${assets}/LaunchBackground.colorset/Contents.json`, {
   info,
 });
 
+// --- Sekme çubuğundaki "Ekle": vurgu renginde daire içinde beyaz artı -------
+const addTab = size =>
+  `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 32 32"><circle cx="16" cy="16" r="16" fill="#E5532A"/><path d="M16 8.5v15M8.5 16h15" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round"/></svg>`;
+for (const scale of [1, 2, 3]) {
+  await render(
+    addTab(44 * scale),
+    `src/navigation/add-tab${scale > 1 ? `@${scale}x` : ''}.png`,
+    { size: 44 * scale },
+  );
+}
+
 // --- Web ---------------------------------------------------------------------
 const web = appIcon({ variant: 'default' });
 await render(web, 'web-public/favicon-32.png', { size: 32, round: true });

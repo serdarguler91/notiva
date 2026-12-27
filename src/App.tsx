@@ -1,4 +1,10 @@
-import React, { useEffect, useState } from 'react';
+import {
+  DarkTheme,
+  DefaultTheme,
+  NavigationContainer,
+  type Theme,
+} from '@react-navigation/native';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   AppState,
   Dimensions,
@@ -12,8 +18,12 @@ import {
   initialWindowMetrics,
 } from 'react-native-safe-area-context';
 
+import { complete, snooze } from './app/actions';
+import { DueBanner } from './components/DueBanner';
 import { OverlayProvider } from './components/Overlay';
-import { HomeScreen } from './screens/HomeScreen';
+import { ToastHost } from './components/ToastHost';
+import { RootNavigator } from './navigation/RootNavigator';
+import { navigationRef } from './navigation/ref';
 import {
   consumeInitialNotification,
   initNotifications,
@@ -46,6 +56,21 @@ export default function App() {
     };
   }, []);
 
+  const theme = useMemo<Theme>(() => {
+    const base = palette.dark ? DarkTheme : DefaultTheme;
+    return {
+      ...base,
+      colors: {
+        ...base.colors,
+        primary: palette.accent,
+        background: palette.bg,
+        card: palette.bg,
+        text: palette.text,
+        border: palette.hairline,
+      },
+    };
+  }, [palette]);
+
   return (
     <SafeAreaProvider initialMetrics={initialWindowMetrics}>
       <ThemeContext.Provider value={palette}>
@@ -63,8 +88,19 @@ export default function App() {
             }}
           >
             <OverlayProvider>
-              <HomeScreen />
+              <NavigationContainer
+                ref={navigationRef}
+                theme={theme}
+                documentTitle={{ formatter: () => 'Notiva' }}
+              >
+                <RootNavigator />
+              </NavigationContainer>
+              <DueBanner
+                onComplete={r => complete(r)}
+                onSnooze={r => snooze(r, '10m')}
+              />
             </OverlayProvider>
+            <ToastHost />
           </View>
         </LayoutContext.Provider>
       </ThemeContext.Provider>
