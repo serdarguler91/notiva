@@ -274,7 +274,7 @@ export function ListScreen({ section }: { section: Section }) {
     <Screen
       title={TITLES[section]}
       inTab
-      leading={<Logo size={26} ink={t.text} accent={t.accent} />}
+      leading={<Logo size={34}ink={t.text} accent={t.accent} />}
       search={{
         placeholder: 'Hatırlatıcılarda ara',
         label: 'Ara',
