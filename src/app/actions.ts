@@ -6,6 +6,7 @@ import type { Reminder, SnoozeOption } from '../domain/types';
 import { haptics } from '../services/haptics';
 import { store } from '../store/store';
 import { showToast } from './toast';
+import { inTransition } from './transition';
 
 /**
  * Hatırlatıcı eylemleri: depo değişikliği + titreşim + geri alınabilir bilgi.
@@ -17,7 +18,7 @@ import { showToast } from './toast';
  * yeni eklenen cam yüzeylere saydamlık animasyonu uygulanırsa iOS'ta cam bozulur.
  */
 export function animateLayout(duration = 260): void {
-  if (Platform.OS !== 'web') {
+  if (Platform.OS !== 'web' && !inTransition()) {
     LayoutAnimation.configureNext({
       duration,
       update: { type: 'easeInEaseOut' },

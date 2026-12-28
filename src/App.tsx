@@ -19,6 +19,7 @@ import {
 } from 'react-native-safe-area-context';
 
 import { complete, snooze } from './app/actions';
+import { markTransition } from './app/transition';
 import { DueBanner } from './components/DueBanner';
 import { OverlayProvider } from './components/Overlay';
 import { ToastHost } from './components/ToastHost';
@@ -91,6 +92,7 @@ export default function App() {
               <NavigationContainer
                 ref={navigationRef}
                 theme={theme}
+                onStateChange={markTransition}
                 documentTitle={{ formatter: () => 'Notiva' }}
               >
                 <RootNavigator />

@@ -1,9 +1,21 @@
 import { createNavigationContainerRef } from '@react-navigation/native';
 import { Alert, Platform } from 'react-native';
 
+import { markTransition } from '../app/transition';
 import type { ConfirmParams, RootParams } from './types';
 
 export const navigationRef = createNavigationContainerRef<RootParams>();
+
+/**
+ * Açık pencereyi kapatır. Ardından gelen depo değişikliği yerleşim
+ * animasyonu başlatmasın diye geçişi önceden işaretler.
+ */
+export function dismiss(): void {
+  markTransition();
+  if (navigationRef.isReady() && navigationRef.canGoBack()) {
+    navigationRef.goBack();
+  }
+}
 
 type ConfirmHandler = () => void;
 let pending: ConfirmHandler | null = null;

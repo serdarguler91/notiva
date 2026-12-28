@@ -45,7 +45,7 @@ export const TABS = [
     component: listStack('completed'),
   },
 ] as const satisfies ReadonlyArray<{
-  name: Exclude<keyof TabParams, 'Add'>;
+  name: keyof TabParams;
   title: string;
   /** Web önizlemesindeki ikon */
   icon: IconName;
@@ -53,9 +53,3 @@ export const TABS = [
   symbol: string;
   component: () => React.JSX.Element;
 }>;
-
-/** "Ekle" düğmesinin çubuktaki yeri: iki sekmeden sonra. */
-export const ADD_POSITION = 2;
-
-/** "Ekle" düğmesinin içeriği yoktur; dokununca düzenleyici açılır. */
-export const Empty = () => null;

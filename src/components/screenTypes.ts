@@ -31,6 +31,7 @@ export interface ScreenProps {
   leading?: ReactElement;
   /** Gezinme çubuğundaki arama alanı */
   search?: SearchField;
+  /** Sağ üstteki düğmeler; ilki en sağda durur */
   right?: HeaderAction[];
   /** Sekme çubuğunun altında kalan ekran */
   inTab?: boolean;

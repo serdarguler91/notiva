@@ -84,9 +84,11 @@ export function Screen({
         )}
         scrollEventThrottle={16}
         contentInsetAdjustmentBehavior="automatic"
-        automaticallyAdjustKeyboardInsets
+        // automaticallyAdjustKeyboardInsets bilerek yok: klavye açılınca RN
+        // kaydırmayı [0, …] aralığına sıkıştırır; saydam çubuğun altında
+        // duran içerik (konum eksi) çubuk boyu kadar yukarı zıplar.
         keyboardShouldPersistTaps="handled"
-        keyboardDismissMode="interactive"
+        keyboardDismissMode="on-drag"
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.content}
       >

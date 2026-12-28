@@ -214,7 +214,7 @@ export function ListScreen({ section }: { section: Section }) {
         <EmptyState
           icon="sparkle"
           title="Liste tertemiz"
-          subtitle="Aklındakini eklemek için aşağıdaki Ekle düğmesine dokun."
+          subtitle="Aklındakini eklemek için sağ üstteki artıya dokun."
         />
       ) : (
         <>
@@ -252,23 +252,31 @@ export function ListScreen({ section }: { section: Section }) {
   }
 
   const today = new Date(now);
-  const right: HeaderAction[] | undefined =
-    section === 'completed' && count > 0
-      ? [
-          {
-            label: 'Tamamlananları temizle',
-            icon: 'trash',
-            symbol: 'trash',
-            onPress: () =>
-              confirm({
-                title: 'Tamamlananlar silinsin mi?',
-                message: `${count} tamamlanmış hatırlatıcı kalıcı olarak silinecek.`,
-                confirm: 'Hepsini sil',
-                onConfirm: clearCompleted,
-              }),
-          },
-        ]
-      : undefined;
+  // "Ekle" her sekmede sağ üstte, vurgu renginde; sekme çubuğunda yalnızca
+  // gidilecek yerler durur.
+  const right: HeaderAction[] = [
+    {
+      label: 'Ekle',
+      icon: 'plus',
+      symbol: 'plus',
+      prominent: true,
+      onPress: () => navigation.navigate('Editor'),
+    },
+  ];
+  if (section === 'completed' && count > 0) {
+    right.push({
+      label: 'Tamamlananları temizle',
+      icon: 'trash',
+      symbol: 'trash',
+      onPress: () =>
+        confirm({
+          title: 'Tamamlananlar silinsin mi?',
+          message: `${count} tamamlanmış hatırlatıcı kalıcı olarak silinecek.`,
+          confirm: 'Hepsini sil',
+          onConfirm: clearCompleted,
+        }),
+    });
+  }
 
   return (
     <Screen

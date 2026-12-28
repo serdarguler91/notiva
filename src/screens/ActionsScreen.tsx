@@ -15,6 +15,7 @@ import { Txt } from '../components/Txt';
 import { formatDayAndTime } from '../domain/dates';
 import { effectiveAt, isCompleted } from '../domain/reminders';
 import type { Reminder } from '../domain/types';
+import { dismiss } from '../navigation/ref';
 import type { RootParams } from '../navigation/types';
 import { store } from '../store/store';
 import { radius, useTheme } from '../theme/theme';
@@ -61,7 +62,7 @@ export function ActionsScreen() {
       {!done && (
         <SnoozeTiles
           onPick={option => {
-            navigation.goBack();
+            dismiss();
             snooze(r, option);
           }}
         />
@@ -70,7 +71,7 @@ export function ActionsScreen() {
         {!done && (
           <>
             {row('check', 'Tamamlandı', () => {
-              navigation.goBack();
+              dismiss();
               complete(r);
             })}
             {divider}
@@ -79,12 +80,12 @@ export function ActionsScreen() {
         {row('note', 'Düzenle', () => {
           // Önce sayfa kapanır, sonra düzenleyici açılır: iOS aynı anda bir
           // pencereyi kapatıp diğerini açamaz.
-          navigation.goBack();
+          dismiss();
           setTimeout(() => navigation.navigate('Editor', { id: r.id }), 420);
         })}
         {divider}
         {row('trash', 'Sil', () => {
-          navigation.goBack();
+          dismiss();
           remove(r);
         })}
       </View>

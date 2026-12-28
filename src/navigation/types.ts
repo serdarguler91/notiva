@@ -4,8 +4,6 @@ export type TabParams = {
   Today: undefined;
   Upcoming: undefined;
   Completed: undefined;
-  /** Sekme değil düğme: yeni hatırlatıcı penceresini açar. */
-  Add: undefined;
 };
 
 export interface EditorParams {

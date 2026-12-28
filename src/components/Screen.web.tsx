@@ -150,7 +150,8 @@ const styles = StyleSheet.create({
     gap: 10,
     minHeight: 44,
   },
-  right: { justifyContent: 'flex-end' },
+  // iOS'taki gibi: ilk düğme en sağda.
+  right: { flexDirection: 'row-reverse' },
   title: { flex: 1, textAlign: 'center' },
   button: {
     width: 44,

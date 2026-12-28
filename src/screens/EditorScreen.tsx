@@ -54,6 +54,7 @@ import {
 } from '../services/attachments';
 import { haptics } from '../services/haptics';
 import type { EditorStackParams } from '../navigation/RootNavigator';
+import { dismiss } from '../navigation/ref';
 import { store } from '../store/store';
 import { radius, type, useTheme } from '../theme/theme';
 
@@ -158,14 +159,13 @@ export function EditorScreen() {
     haptics.medium();
     saved.current = true; // eklenen görsel artık hatırlatıcıya ait
     const draft = { title, note, dueAt, repeat, image };
-    animateLayout();
     if (existing) {
       store.update(existing.id, draft);
     } else {
       store.add(draft);
       askPermission();
     }
-    navigation.goBack();
+    dismiss();
   };
 
   const toggle = (section: 'date' | 'time') => {
@@ -262,7 +262,7 @@ export function EditorScreen() {
         label: 'Vazgeç',
         icon: 'close',
         symbol: 'xmark',
-        onPress: () => navigation.goBack(),
+        onPress: () => dismiss(),
       }}
       right={[
         {
@@ -491,13 +491,13 @@ export function EditorScreen() {
             </Txt>
             <SnoozeTiles
               onPick={option => {
-                navigation.goBack();
+                dismiss();
                 snooze(existing, option);
               }}
             />
             <PressableScale
               onPress={() => {
-                navigation.goBack();
+                dismiss();
                 complete(existing);
               }}
               haptic={false}
@@ -523,7 +523,7 @@ export function EditorScreen() {
         {existing && isCompleted(existing) && (
           <PressableScale
             onPress={() => {
-              navigation.goBack();
+              dismiss();
               uncomplete(existing);
             }}
             style={[styles.primary, { backgroundColor: t.surface }]}
@@ -538,7 +538,7 @@ export function EditorScreen() {
         {existing && (
           <PressableScale
             onPress={() => {
-              navigation.goBack();
+              dismiss();
               remove(existing);
             }}
             haptic="warning"
@@ -570,6 +570,8 @@ const styles = StyleSheet.create({
     padding: 0,
     marginTop: 8,
     minHeight: 44,
+    // Uzun not kendi içinde kayar; alan klavyenin altına uzamaz.
+    maxHeight: 112,
     textAlignVertical: 'top',
     ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null),
   },
