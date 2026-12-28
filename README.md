@@ -24,7 +24,7 @@ ve önizleme tarayıcıda, iOS derlemesi GitHub Actions'ta yapılır.
 
 ## Kurulum
 
-Gereken: Node.js 22 veya üzeri.
+Gereken: Node.js 24 (npm 11). CI da aynı sürümü kullanır; kilit dosyası npm 10 ile uyumlu değildir.
 
 ```bash
 npm install
@@ -119,7 +119,8 @@ src/
     attachments.ts     react-native-image-picker + react-native-fs
     haptics.ts         react-native-haptic-feedback
   components/          Cam yüzey, sekme çubuğu, sayfa, seçiciler, menü, satır, ikonlar…
-  screens/             Ana ekran ve düzenleyici
+  navigation/          Yerel sekmeler, kök yığın, pencere seçenekleri
+  screens/             Liste, düzenleyici, hızlı işlemler, görsel
   theme/               Renkler, tipografi, gölgeler
 ```
 
@@ -130,7 +131,12 @@ tasarımı kod değişmeden gelir:
 
 | Öğe | iOS | Tarayıcı önizlemesi |
 | --- | --- | --- |
-| Cam yüzeyler (sekme çubuğu, düğmeler, sayfalar, bildirimler) | `UIGlassEffect` (`Glass.tsx`) | Bulanık yarı saydam yüzey (`Glass.web.tsx`) |
+| Sekme çubuğu | `UITabBarController` (`navigation/Tabs.tsx`) | Cam sekme çubuğu taklidi (`Tabs.web.tsx`) |
+| Gezinme çubuğu, düğmeleri ve arama | `UINavigationBar`, `UISearchController` (`Screen.tsx`) | JS çubuk ve arama alanı (`Screen.web.tsx`) |
+| Düzenleyici penceresi | Sayfa biçimli modal | Tam ekran pencere |
+| Hızlı işlemler sayfası | `formSheet`, cam zemin (`SheetPage.tsx`) | Cam sayfa (`SheetPage.web.tsx`) |
+| Onay | `UIAlertController` (`navigation/ref.ts`) | Alttan açılan sayfa |
+| Diğer cam yüzeyler (bilgi balonu, düğmeler) | `UIGlassEffect` (`Glass.tsx`) | Bulanık yarı saydam yüzey (`Glass.web.tsx`) |
 | Takvim ve saat | `UIDatePicker` (`pickers.tsx`) | JS takvim ve tekerlek (`pickers.web.tsx`) |
 | Tekrar ve ertele menüleri | `UIMenu` (`Select.tsx`) | Cam açılır menü (`Select.web.tsx`) |
 
@@ -183,6 +189,7 @@ Hepsi Yeni Mimari (TurboModule / Fabric) ile uyumludur.
 | `@callstack/liquid-glass` | Liquid Glass yüzeyleri (iOS 26+) |
 | `@react-native-community/datetimepicker` | Yerel takvim ve saat seçici |
 | `@react-native-menu/menu` | Yerel açılır menüler |
+| `@react-navigation/*`, `react-native-screens` | Yerel sekmeler, gezinme çubuğu, pencereler |
 | `react-native-haptic-feedback` | Titreşim |
 | `react-native-safe-area-context` | Güvenli alanlar |
 | `react-native-svg` | İkonlar |
