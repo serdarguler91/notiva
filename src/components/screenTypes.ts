@@ -3,7 +3,7 @@ import type { ReactElement, ReactNode } from 'react';
 import type { IconName } from './Icon';
 
 /** Gezinme çubuğu düğmelerinde kullanılan SF Symbol adları. */
-export type HeaderSymbol = 'plus' | 'xmark' | 'checkmark' | 'trash';
+export type HeaderSymbol = 'xmark' | 'checkmark' | 'trash' | 'gearshape';
 
 export interface HeaderAction {
   label: string;
@@ -33,7 +33,7 @@ export interface ScreenProps {
   search?: SearchField;
   /** Sağ üstteki düğmeler; ilki en sağda durur */
   right?: HeaderAction[];
-  /** Sekme çubuğunun altında kalan ekran */
+  /** Sekme çubuğu ve "yeni hatırlatıcı" düğmesi olan ekran */
   inTab?: boolean;
   children: ReactNode;
 }

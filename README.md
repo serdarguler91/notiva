@@ -19,7 +19,8 @@ ve önizleme tarayıcıda, iOS derlemesi GitHub Actions'ta yapılır.
 - Bölümler: Bugün, Yaklaşan, Tamamlanan; Türkçe harflere duyarsız arama
 - Görsel detayda kırpılmadan görünür; dokununca tam ekran açılır (iOS'ta iki parmakla yakınlaşır)
 - iOS 26+ tasarım dili: Liquid Glass sekme çubuğu ve düğmeler, yerel takvim, saat seçici ve menüler
-- Açık ve koyu mod, güvenli alanlar, yumuşak animasyonlar, titreşim, geri alma
+- Ayarlar: tema (sistem, açık, koyu), dil (Türkçe, İngilizce), bildirim sesi, titreşim
+- Güvenli alanlar, yumuşak animasyonlar, geri alma
 - Sunucu, push, `aps-environment` ve ücretli Apple yetkisi **yok**; veriler cihazda (AsyncStorage)
 
 ## Kurulum
@@ -109,18 +110,20 @@ index.js               iOS girişi (bildirim işleyicileri AppRegistry'den önce
 index.web.tsx          Web girişi
 src/
   domain/              Saf mantık; React ve platformdan bağımsız, testli
-    dates.ts           Türkçe tarih biçimleri, takvim aritmetiği
+    dates.ts           Tarih biçimleri (geçerli dilde), takvim aritmetiği
     recurrence.ts      Günlük / haftalık / aylık tekrar
     reminders.ts       Oluştur, düzenle, tamamla, ertele; bölümler; arama
     planner.ts         Bildirim planı (64 sınırı, bütçe, kimlikler)
-  store/store.ts       Tek depo + AsyncStorage kalıcılığı
+  i18n/                Türkçe ve İngilizce metinler; tr.ts sözlüğün biçimini belirler
+  store/store.ts       Hatırlatıcı deposu + AsyncStorage kalıcılığı
+  store/settings.ts    Tercihler: tema, dil, ses, titreşim
   services/            Platforma dokunan katman (her birinin .web karşılığı var)
     notifications.ts   react-native-notify-kit
     attachments.ts     react-native-image-picker + react-native-fs
     haptics.ts         react-native-haptic-feedback
   components/          Cam yüzey, sekme çubuğu, sayfa, seçiciler, menü, satır, ikonlar…
   navigation/          Yerel sekmeler, kök yığın, pencere seçenekleri
-  screens/             Liste, düzenleyici, hızlı işlemler, görsel
+  screens/             Liste, düzenleyici, ayarlar, hızlı işlemler, görsel
   theme/               Renkler, tipografi, gölgeler
 ```
 

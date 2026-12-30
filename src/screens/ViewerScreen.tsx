@@ -17,6 +17,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Glass } from '../components/Glass';
 import { Icon } from '../components/Icon';
 import { PressableScale } from '../components/PressableScale';
+import { useStrings } from '../i18n/useStrings';
 import type { RootParams } from '../navigation/types';
 import { useAttachmentUri } from '../services/attachments';
 
@@ -27,6 +28,7 @@ import { useAttachmentUri } from '../services/attachments';
 export function ViewerScreen() {
   const navigation = useNavigation();
   const insets = useSafeAreaInsets();
+  const s = useStrings();
   const { path } = useRoute<RouteProp<RootParams, 'Viewer'>>().params;
   const uri = useAttachmentUri(path);
   const close = () => navigation.goBack();
@@ -47,20 +49,20 @@ export function ViewerScreen() {
         <Pressable
           onPress={close}
           style={styles.fill}
-          accessibilityLabel="Görseli kapat"
+          accessibilityLabel={s.viewer.closeImage}
         >
           {uri && (
             <Image
               source={{ uri }}
               style={StyleSheet.absoluteFill}
               resizeMode="contain"
-              accessibilityLabel="Ekli görsel"
+              accessibilityLabel={s.viewer.attachedImage}
             />
           )}
         </Pressable>
       </ScrollView>
       <View style={[styles.close, { top: insets.top + 12 }]}>
-        <PressableScale onPress={close} accessibilityLabel="Kapat">
+        <PressableScale onPress={close} accessibilityLabel={s.common.close}>
           <Glass style={styles.closeButton} interactive>
             <Icon name="close" size={20} color="#FFFFFF" strokeWidth={2.2} />
           </Glass>

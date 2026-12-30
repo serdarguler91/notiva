@@ -1,4 +1,9 @@
+import { settings } from '../store/settings';
+
 const vibrate = (pattern: number | number[]) => {
+  if (!settings.get().haptics) {
+    return;
+  }
   try {
     (globalThis as any).navigator?.vibrate?.(pattern);
   } catch {

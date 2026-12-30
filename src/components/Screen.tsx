@@ -8,8 +8,10 @@ import type {
 import React, { useLayoutEffect } from 'react';
 import { Animated, StyleSheet, View, useAnimatedValue } from 'react-native';
 
+import { useStrings } from '../i18n/useStrings';
 import { haptics } from '../services/haptics';
 import { useTheme } from '../theme/theme';
+import { FAB_CLEARANCE } from './Fab';
 import type { HeaderAction, ScreenProps } from './screenTypes';
 
 /**
@@ -23,10 +25,12 @@ export function Screen({
   leading,
   search,
   right,
+  inTab,
   children,
 }: ScreenProps) {
   const navigation = useNavigation();
   const t = useTheme();
+  const s = useStrings();
   const barHeight = useHeaderHeight();
   // İlk kaydırmaya kadar "en üstte" sayılır.
   const scrollY = useAnimatedValue(-1000);
@@ -65,7 +69,7 @@ export function Screen({
             hideNavigationBar: false,
             obscureBackground: false,
             autoCapitalize: 'none',
-            cancelButtonText: 'Vazgeç',
+            cancelButtonText: s.common.cancel,
             tintColor: t.accent,
             onChangeText: e => search.onChange(e.nativeEvent.text),
             onCancelButtonPress: () => search.onChange(''),
@@ -90,7 +94,7 @@ export function Screen({
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[styles.content, inTab && styles.inTab]}
       >
         {children}
       </Animated.ScrollView>
@@ -121,6 +125,8 @@ export function Screen({
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   content: { paddingTop: 8, paddingBottom: 32 },
+  // Son satır sağ alttaki düğmenin altında kalmasın.
+  inTab: { paddingBottom: 32 + FAB_CLEARANCE },
   bar: {
     position: 'absolute',
     top: 0,

@@ -1,6 +1,7 @@
 import React from 'react';
 import { Text, type TextProps } from 'react-native';
 
+import { upper } from '../i18n/locale';
 import { type, useTheme, type TypeVariant } from '../theme/theme';
 
 type Tone = 'primary' | 'secondary' | 'tertiary' | 'accent' | 'onAccent';
@@ -17,6 +18,7 @@ export function Txt({
   tone = 'primary',
   tabular,
   style,
+  children,
   ...rest
 }: Props) {
   const t = useTheme();
@@ -36,9 +38,13 @@ export function Txt({
         type[variant],
         { color },
         tabular && { fontVariant: ['tabular-nums'] },
-        variant === 'caption' && { textTransform: 'uppercase' },
         style,
       ]}
-    />
+    >
+      {/* Küçük başlıklar büyük harfle; çeviri dilin kurallarıyla JS'te yapılır. */}
+      {variant === 'caption' && typeof children === 'string'
+        ? upper(children)
+        : children}
+    </Text>
   );
 }

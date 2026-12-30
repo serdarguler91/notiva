@@ -8,6 +8,7 @@ import {
   View,
 } from 'react-native';
 
+import { useStrings } from '../i18n/useStrings';
 import { radius, useTheme } from '../theme/theme';
 import { Glass } from './Glass';
 import { SheetHeader } from './SheetHeader';
@@ -17,6 +18,7 @@ import type { SheetPageProps } from './sheetTypes';
 export function SheetPage({ children, ...header }: SheetPageProps) {
   const navigation = useNavigation();
   const t = useTheme();
+  const s = useStrings().common;
   const offset = useRef(new Animated.Value(60)).current;
   useEffect(() => {
     Animated.spring(offset, {
@@ -29,7 +31,7 @@ export function SheetPage({ children, ...header }: SheetPageProps) {
   return (
     <View style={styles.root}>
       <Pressable
-        accessibilityLabel="Kapat"
+        accessibilityLabel={s.close}
         style={[StyleSheet.absoluteFill, { backgroundColor: t.overlay }]}
         onPress={() => navigation.goBack()}
       />

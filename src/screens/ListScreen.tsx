@@ -18,7 +18,7 @@ import { ReminderRow } from '../components/ReminderRow';
 import { Screen } from '../components/Screen';
 import type { HeaderAction } from '../components/screenTypes';
 import { Txt } from '../components/Txt';
-import { MONTHS, WEEKDAYS, formatGroupTitle } from '../domain/dates';
+import { formatDateCaption, formatGroupTitle } from '../domain/dates';
 import {
   buildSections,
   effectiveAt,
@@ -28,18 +28,13 @@ import {
   searchReminders,
 } from '../domain/reminders';
 import type { Reminder } from '../domain/types';
+import { useStrings } from '../i18n/useStrings';
 import { confirm } from '../navigation/ref';
 import { openNotificationSettings } from '../services/notifications';
 import { useStore } from '../store/store';
 import { NATIVE_DRIVER, elevation, radius, useTheme } from '../theme/theme';
 
 export type Section = 'today' | 'upcoming' | 'completed';
-
-const TITLES: Record<Section, string> = {
-  today: 'Bugün',
-  upcoming: 'Yaklaşan',
-  completed: 'Tamamlanan',
-};
 
 /** İçerik değişince (arama) yumuşakça beliren sarmalayıcı. Cam içermez. */
 function FadeIn({ children }: { children: React.ReactNode }) {
@@ -78,6 +73,7 @@ function FadeIn({ children }: { children: React.ReactNode }) {
  */
 export function ListScreen({ section }: { section: Section }) {
   const t = useTheme();
+  const s = useStrings();
   const navigation = useNavigation();
   const { reminders, ready } = useStore();
   const now = useNow();
@@ -172,18 +168,23 @@ export function ListScreen({ section }: { section: Section }) {
       {count}
     </Txt>
   );
-  let headline: React.ReactNode;
-  if (section === 'today') {
-    headline = count ? <>{accentNumber} hatırlatıcı</> : 'Her şey yolunda';
-  } else if (section === 'upcoming') {
-    headline = count ? <>{accentNumber} hatırlatıcı sırada</> : 'Önün açık';
-  } else {
-    headline = count ? (
-      <>{accentNumber} iş tamamlandı</>
-    ) : (
-      'Henüz tamamlanan yok'
-    );
-  }
+  const counted = {
+    today: s.list.waiting,
+    upcoming: s.list.planned,
+    completed: s.list.done,
+  }[section];
+  const none = {
+    today: s.list.noneToday,
+    upcoming: s.list.noneUpcoming,
+    completed: s.list.noneCompleted,
+  }[section];
+  const headline: React.ReactNode = count ? (
+    <>
+      {accentNumber} {counted(count)}
+    </>
+  ) : (
+    none
+  );
 
   let body: React.ReactNode = null;
   if (!ready) {
@@ -193,17 +194,23 @@ export function ListScreen({ section }: { section: Section }) {
       results.total === 0 ? (
         <EmptyState
           icon="search"
-          title="Sonuç bulunamadı"
-          subtitle={`“${query.trim()}” ile eşleşen bir hatırlatıcı yok.`}
+          title={s.list.noResults}
+          subtitle={s.list.noResultsFor(query.trim())}
         />
       ) : (
         <>
           {results.today.length > 0 &&
-            group('s-today', 'Bugün', null, results.today, false)}
+            group('s-today', s.tabs.today, null, results.today, false)}
           {results.upcoming.length > 0 &&
-            group('s-upcoming', 'Yaklaşan', null, results.upcoming, false)}
+            group('s-upcoming', s.tabs.upcoming, null, results.upcoming, false)}
           {results.completed.length > 0 &&
-            group('s-completed', 'Tamamlanan', null, results.completed, false)}
+            group(
+              's-completed',
+              s.tabs.completed,
+              null,
+              results.completed,
+              false,
+            )}
         </>
       );
   } else if (section === 'today') {
@@ -213,15 +220,15 @@ export function ListScreen({ section }: { section: Section }) {
       count === 0 ? (
         <EmptyState
           icon="sparkle"
-          title="Liste tertemiz"
-          subtitle="Aklındakini eklemek için sağ üstteki artıya dokun."
+          title={s.list.emptyToday.title}
+          subtitle={s.list.emptyToday.subtitle}
         />
       ) : (
         <>
           {overdue.length > 0 &&
-            group('overdue', 'Geciken', null, overdue, true)}
+            group('overdue', s.list.overdue, null, overdue, true)}
           {dueToday.length > 0 &&
-            group('today', 'Sırada', null, dueToday, true)}
+            group('today', s.list.dueToday, null, dueToday, true)}
         </>
       );
   } else if (section === 'upcoming') {
@@ -229,8 +236,8 @@ export function ListScreen({ section }: { section: Section }) {
       count === 0 ? (
         <EmptyState
           icon="calendar"
-          title="Yaklaşan bir şey yok"
-          subtitle="İleri tarihli hatırlatıcıların gün gün burada sıralanır."
+          title={s.list.emptyUpcoming.title}
+          subtitle={s.list.emptyUpcoming.subtitle}
         />
       ) : (
         groupByDay(sections.upcoming, effectiveAt).map(g => {
@@ -243,36 +250,33 @@ export function ListScreen({ section }: { section: Section }) {
       count === 0 ? (
         <EmptyState
           icon="check"
-          title="Burası zamanla dolacak"
-          subtitle="Tamamladığın işler burada birikir."
+          title={s.list.emptyCompleted.title}
+          subtitle={s.list.emptyCompleted.subtitle}
         />
       ) : (
-        group('completed', 'Tamamlanan', null, sections.completed, false)
+        group('completed', s.tabs.completed, null, sections.completed, false)
       );
   }
 
-  const today = new Date(now);
-  // "Ekle" her sekmede sağ üstte, vurgu renginde; sekme çubuğunda yalnızca
-  // gidilecek yerler durur.
+  // Sağ üstte ayarlar; "yeni hatırlatıcı" sağ altta sabit durur (Tabs).
   const right: HeaderAction[] = [
     {
-      label: 'Ekle',
-      icon: 'plus',
-      symbol: 'plus',
-      prominent: true,
-      onPress: () => navigation.navigate('Editor'),
+      label: s.list.settings,
+      icon: 'settings',
+      symbol: 'gearshape',
+      onPress: () => navigation.navigate('Settings'),
     },
   ];
   if (section === 'completed' && count > 0) {
     right.push({
-      label: 'Tamamlananları temizle',
+      label: s.list.clearCompleted,
       icon: 'trash',
       symbol: 'trash',
       onPress: () =>
         confirm({
-          title: 'Tamamlananlar silinsin mi?',
-          message: `${count} tamamlanmış hatırlatıcı kalıcı olarak silinecek.`,
-          confirm: 'Hepsini sil',
+          title: s.list.confirmClearTitle,
+          message: s.list.confirmClearMessage(count),
+          confirm: s.list.confirmClearAction,
           onConfirm: clearCompleted,
         }),
     });
@@ -280,12 +284,12 @@ export function ListScreen({ section }: { section: Section }) {
 
   return (
     <Screen
-      title={TITLES[section]}
+      title={s.tabs[section]}
       inTab
-      leading={<Logo size={34}ink={t.text} accent={t.accent} />}
+      leading={<Logo size={34} ink={t.text} accent={t.accent} />}
       search={{
-        placeholder: 'Hatırlatıcılarda ara',
-        label: 'Ara',
+        placeholder: s.list.searchPlaceholder,
+        label: s.list.search,
         value: query,
         onChange: setQuery,
       }}
@@ -295,8 +299,7 @@ export function ListScreen({ section }: { section: Section }) {
         <View style={styles.intro}>
           {section === 'today' && (
             <Txt variant="caption" tone="tertiary">
-              {today.getDate()} {MONTHS[today.getMonth()]} ·{' '}
-              {WEEKDAYS[today.getDay()]}
+              {formatDateCaption(now)}
             </Txt>
           )}
           <Txt variant="display" style={styles.headline} numberOfLines={2}>
@@ -310,10 +313,10 @@ export function ListScreen({ section }: { section: Section }) {
           <Icon name="bellOff" size={20} color={t.accent} />
           <View style={styles.noticeText}>
             <Txt variant="callout" style={styles.strong}>
-              Bildirimler kapalı
+              {s.list.notificationsOff}
             </Txt>
             <Txt variant="footnote" tone="secondary">
-              Hatırlatıcıların sessiz kalır.
+              {s.list.notificationsOffDetail}
             </Txt>
           </View>
           <PressableScale
@@ -321,7 +324,7 @@ export function ListScreen({ section }: { section: Section }) {
             style={[styles.noticeButton, { backgroundColor: t.accent }]}
           >
             <Txt variant="footnote" tone="onAccent" style={styles.strong}>
-              Ayarlar
+              {s.list.turnOn}
             </Txt>
           </PressableScale>
         </View>

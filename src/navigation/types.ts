@@ -23,6 +23,7 @@ export interface ConfirmParams {
 export type RootParams = {
   Tabs: NavigatorScreenParams<TabParams> | undefined;
   Editor: EditorParams | undefined;
+  Settings: undefined;
   Actions: { id: string };
   Viewer: { path: string };
   /** Yalnızca web önizlemesi; iOS'ta sistem uyarısı açılır. */

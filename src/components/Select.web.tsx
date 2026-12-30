@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import { Animated, Pressable, StyleSheet, View } from 'react-native';
 
 import { haptics } from '../services/haptics';
+import { strings } from '../i18n/locale';
 import { NATIVE_DRIVER, useTheme } from '../theme/theme';
 import { Glass } from './Glass';
 import { Icon } from './Icon';
@@ -57,7 +58,7 @@ function Menu<K extends string>({
       <Pressable
         style={StyleSheet.absoluteFill}
         onPress={onClose}
-        accessibilityLabel="Menüyü kapat"
+        accessibilityLabel={strings().common.closeMenu}
       />
       <Animated.View
         style={[

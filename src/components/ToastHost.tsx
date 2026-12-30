@@ -8,6 +8,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { hideToast, useToast, type ToastData } from '../app/toast';
+import { useStrings } from '../i18n/useStrings';
 import { haptics } from '../services/haptics';
 import { NATIVE_DRIVER } from '../theme/theme';
 import { Glass } from './Glass';
@@ -23,6 +24,7 @@ const DURATION = 4200;
  */
 export function ToastHost() {
   const insets = useSafeAreaInsets();
+  const s = useStrings().common;
   const current = useToast();
   const [shown, setShown] = useState<ToastData | null>(null);
   const y = useRef(new Animated.Value(HIDDEN)).current;
@@ -64,7 +66,7 @@ export function ToastHost() {
           <Pressable
             onPress={hideToast}
             accessibilityRole="button"
-            accessibilityLabel={`${shown.message}. Kapat`}
+            accessibilityLabel={`${shown.message}. ${s.close}`}
             style={styles.message}
           >
             <Txt variant="callout" numberOfLines={2} style={styles.text}>
@@ -82,7 +84,7 @@ export function ToastHost() {
               }}
             >
               <Txt variant="callout" tone="accent" style={styles.action}>
-                Geri al
+                {s.undo}
               </Txt>
             </Pressable>
           ) : null}

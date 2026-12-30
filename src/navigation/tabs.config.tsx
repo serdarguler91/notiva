@@ -25,28 +25,29 @@ function listStack(section: Section) {
 export const TABS = [
   {
     name: 'Today',
-    title: 'Bugün',
+    section: 'today',
     icon: 'sun',
     symbol: 'sun.max.fill',
     component: listStack('today'),
   },
   {
     name: 'Upcoming',
-    title: 'Yaklaşan',
+    section: 'upcoming',
     icon: 'calendar',
     symbol: 'calendar',
     component: listStack('upcoming'),
   },
   {
     name: 'Completed',
-    title: 'Tamamlanan',
+    section: 'completed',
     icon: 'checkCircle',
     symbol: 'checkmark.circle.fill',
     component: listStack('completed'),
   },
 ] as const satisfies ReadonlyArray<{
   name: keyof TabParams;
-  title: string;
+  /** Başlığı sözlükten gelir: tabs[section] */
+  section: Section;
   /** Web önizlemesindeki ikon */
   icon: IconName;
   /** iOS'taki SF Symbol */

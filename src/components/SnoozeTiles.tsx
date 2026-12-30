@@ -1,16 +1,17 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { SNOOZE_LABELS, type SnoozeOption } from '../domain/types';
+import type { SnoozeOption } from '../domain/types';
+import { useStrings } from '../i18n/useStrings';
 import { radius, useTheme } from '../theme/theme';
 import { Icon, type IconName } from './Icon';
 import { PressableScale } from './PressableScale';
 import { Txt } from './Txt';
 
-const OPTIONS: Array<{ option: SnoozeOption; icon: IconName; hint: string }> = [
-  { option: '10m', icon: 'clock', hint: 'sonra' },
-  { option: '1h', icon: 'clock', hint: 'sonra' },
-  { option: 'tomorrow', icon: 'sunrise', hint: '09:00' },
+const OPTIONS: Array<{ option: SnoozeOption; icon: IconName }> = [
+  { option: '10m', icon: 'clock' },
+  { option: '1h', icon: 'clock' },
+  { option: 'tomorrow', icon: 'sunrise' },
 ];
 
 /** Ertele kutucukları: 10 dk, 1 saat, yarın. */
@@ -20,21 +21,22 @@ export function SnoozeTiles({
   onPick: (option: SnoozeOption) => void;
 }) {
   const t = useTheme();
+  const s = useStrings().snooze;
   return (
     <View style={styles.tiles}>
-      {OPTIONS.map(({ option, icon, hint }) => (
+      {OPTIONS.map(({ option, icon }) => (
         <PressableScale
           key={option}
           onPress={() => onPick(option)}
-          accessibilityLabel={`${SNOOZE_LABELS[option]} ertele`}
+          accessibilityLabel={s.a11y(s[option])}
           style={[styles.tile, { backgroundColor: t.surface }]}
         >
           <Icon name={icon} size={20} color={t.accent} />
           <Txt variant="bodyStrong" style={styles.label}>
-            {SNOOZE_LABELS[option]}
+            {s[option]}
           </Txt>
           <Txt variant="footnote" tone="tertiary">
-            {hint}
+            {option === 'tomorrow' ? '09:00' : s.later}
           </Txt>
         </PressableScale>
       ))}

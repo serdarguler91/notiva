@@ -34,23 +34,3 @@ export interface ReminderDraft {
   repeat: Repeat;
   image: string | null;
 }
-
-export const REPEAT_LABELS: Record<Repeat, string> = {
-  none: 'Yok',
-  daily: 'Günlük',
-  weekly: 'Haftalık',
-  monthly: 'Aylık',
-};
-
-export const REPEAT_SENTENCE: Record<Repeat, string> = {
-  none: 'Tekrar yok',
-  daily: 'Her gün',
-  weekly: 'Her hafta',
-  monthly: 'Her ay',
-};
-
-export const SNOOZE_LABELS: Record<SnoozeOption, string> = {
-  '10m': '10 dk',
-  '1h': '1 saat',
-  tomorrow: 'Yarın',
-};

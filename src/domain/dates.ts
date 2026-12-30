@@ -1,5 +1,8 @@
+import { strings } from '../i18n/locale';
+
 /**
- * Tarih yardımcıları. Intl'e bağımlı değil; Türkçe adlar sabit dizilerden gelir.
+ * Tarih yardımcıları. Intl'e bağımlı değil; ay ve gün adları geçerli dilin
+ * sözlüğünden (i18n) gelir.
  * Tüm hesaplar cihazın yerel saatiyle yapılır, böylece yaz/kış saati
  * geçişlerinde duvar saati (ör. 09:00) korunur.
  */
@@ -7,58 +10,6 @@
 export const MINUTE = 60_000;
 export const HOUR = 60 * MINUTE;
 export const DAY = 24 * HOUR;
-
-export const MONTHS = [
-  'Ocak',
-  'Şubat',
-  'Mart',
-  'Nisan',
-  'Mayıs',
-  'Haziran',
-  'Temmuz',
-  'Ağustos',
-  'Eylül',
-  'Ekim',
-  'Kasım',
-  'Aralık',
-];
-
-export const MONTHS_SHORT = [
-  'Oca',
-  'Şub',
-  'Mar',
-  'Nis',
-  'May',
-  'Haz',
-  'Tem',
-  'Ağu',
-  'Eyl',
-  'Eki',
-  'Kas',
-  'Ara',
-];
-
-/** Date#getDay() sırasıyla: Pazar = 0 */
-export const WEEKDAYS = [
-  'Pazar',
-  'Pazartesi',
-  'Salı',
-  'Çarşamba',
-  'Perşembe',
-  'Cuma',
-  'Cumartesi',
-];
-
-/** Takvim başlığı için, Pazartesi ile başlar */
-export const WEEKDAY_INITIALS_MON_FIRST = [
-  'Pzt',
-  'Sal',
-  'Çar',
-  'Per',
-  'Cum',
-  'Cmt',
-  'Paz',
-];
 
 const pad = (n: number) => (n < 10 ? `0${n}` : `${n}`);
 
@@ -154,30 +105,41 @@ export function formatTime(ts: number): string {
 
 /** "27 Aralık" veya yıl farklıysa "3 Ocak 2027" */
 export function formatDate(ts: number, now: number, short = false): string {
+  const L = strings();
   const d = new Date(ts);
-  const names = short ? MONTHS_SHORT : MONTHS;
-  const base = `${d.getDate()} ${names[d.getMonth()]}`;
-  return d.getFullYear() === new Date(now).getFullYear()
-    ? base
-    : `${base} ${d.getFullYear()}`;
+  const names = short ? L.monthsShort : L.months;
+  return L.date(
+    d.getDate(),
+    names[d.getMonth()],
+    d.getFullYear() === new Date(now).getFullYear() ? null : d.getFullYear(),
+  );
 }
+
+export const weekdayName = (ts: number): string =>
+  strings().weekdays[new Date(ts).getDay()];
 
 /** "Bugün", "Yarın", "Dün", yakın günlerde gün adı, diğerlerinde tarih */
 export function formatDayLabel(ts: number, now: number): string {
+  const L = strings();
   const diff = calendarDaysBetween(now, ts);
   if (diff === 0) {
-    return 'Bugün';
+    return L.today;
   }
   if (diff === 1) {
-    return 'Yarın';
+    return L.tomorrow;
   }
   if (diff === -1) {
-    return 'Dün';
+    return L.yesterday;
   }
   if (diff > 1 && diff < 7) {
-    return WEEKDAYS[new Date(ts).getDay()];
+    return weekdayName(ts);
   }
   return formatDate(ts, now, true);
+}
+
+/** "27 Aralık Pazar" */
+export function formatDateWithWeekday(ts: number, now: number): string {
+  return strings().dateWithWeekday(formatDate(ts, now), weekdayName(ts));
 }
 
 /** Liste grup başlığı: "Yarın · 28 Aralık Pazartesi" */
@@ -185,26 +147,31 @@ export function formatGroupTitle(
   ts: number,
   now: number,
 ): { title: string; detail: string } {
-  const d = new Date(ts);
+  const L = strings();
   const diff = calendarDaysBetween(now, ts);
-  const weekday = WEEKDAYS[d.getDay()];
-  const date = formatDate(ts, now);
-  if (diff === 0) {
-    return { title: 'Bugün', detail: `${date} ${weekday}` };
-  }
-  if (diff === 1) {
-    return { title: 'Yarın', detail: `${date} ${weekday}` };
-  }
-  if (diff === -1) {
-    return { title: 'Dün', detail: `${date} ${weekday}` };
-  }
-  return { title: weekday, detail: date };
+  const title =
+    diff === 0
+      ? L.today
+      : diff === 1
+      ? L.tomorrow
+      : diff === -1
+      ? L.yesterday
+      : null;
+  return title
+    ? { title, detail: formatDateWithWeekday(ts, now) }
+    : { title: weekdayName(ts), detail: formatDate(ts, now) };
 }
 
-/** "27 Aralık Pazar" */
-export function formatLongDate(ts: number): string {
-  const d = new Date(ts);
-  return `${d.getDate()} ${MONTHS[d.getMonth()]} ${WEEKDAYS[d.getDay()]}`;
+/** Bugün sekmesinin üst satırı: "27 Aralık · Pazar" */
+export function formatDateCaption(ts: number): string {
+  return strings().dateCaption(formatDate(ts, ts), weekdayName(ts));
+}
+
+/** Düzenleyicideki tarih değeri: "Yarın, 28 Aralık" ya da "3 Ocak Pazar" */
+export function formatEditorDate(ts: number, now: number): string {
+  return Math.abs(calendarDaysBetween(now, ts)) <= 1
+    ? strings().dayAndDate(formatDayLabel(ts, now), formatDate(ts, now))
+    : formatDateWithWeekday(ts, now);
 }
 
 /** "Bugün 09:00", "Yarın 18:30", "3 Oca 09:00" */

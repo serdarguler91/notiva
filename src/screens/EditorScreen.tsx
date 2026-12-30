@@ -33,20 +33,16 @@ import { Txt } from '../components/Txt';
 import {
   addDays,
   calendarDaysBetween,
-  WEEKDAYS,
-  formatDate,
-  formatDayLabel,
+  formatEditorDate,
   formatTime,
   nextRoundHour,
   withDate,
   withTime,
 } from '../domain/dates';
 import { isCompleted } from '../domain/reminders';
-import { REPEAT_SENTENCE, type Reminder, type Repeat } from '../domain/types';
-import {
-  PICK_ERROR_MESSAGES,
-  type PickSource,
-} from '../services/attachmentTypes';
+import type { Reminder, Repeat } from '../domain/types';
+import { useStrings } from '../i18n/useStrings';
+import type { PickSource } from '../services/attachmentTypes';
 import {
   deleteAttachment,
   pickImage,
@@ -72,6 +68,7 @@ const animate = () => animateLayout(220);
  */
 export function EditorScreen() {
   const t = useTheme();
+  const s = useStrings();
   const navigation = useNavigation();
   const params = useRoute<RouteProp<EditorStackParams, 'Form'>>().params;
   const now = useNow();
@@ -188,7 +185,7 @@ export function EditorScreen() {
       setImage(result.path);
       haptics.light();
     } else if (result.reason !== 'cancelled') {
-      showToast(PICK_ERROR_MESSAGES[result.reason]);
+      showToast(s.editor.pickErrors[result.reason]);
     }
   };
 
@@ -200,11 +197,11 @@ export function EditorScreen() {
   };
 
   const quickDates: Array<{ label: string; ts: number }> = [
-    { label: 'Bugün', ts: now },
-    { label: 'Yarın', ts: addDays(now, 1) },
+    { label: s.today, ts: now },
+    { label: s.tomorrow, ts: addDays(now, 1) },
     // Gelecek haftanın pazartesisi
     {
-      label: 'Gelecek hafta',
+      label: s.editor.nextWeek,
       ts: addDays(now, (8 - new Date(now).getDay()) % 7 || 7),
     },
   ];
@@ -245,11 +242,7 @@ export function EditorScreen() {
     </Pressable>
   );
 
-  const dayDiff = calendarDaysBetween(now, dueAt);
-  const dateValue =
-    Math.abs(dayDiff) <= 1
-      ? `${formatDayLabel(dueAt, now)}, ${formatDate(dueAt, now)}`
-      : `${formatDate(dueAt, now)} ${WEEKDAYS[date.getDay()]}`;
+  const dateValue = formatEditorDate(dueAt, now);
 
   const divider = (
     <View style={[styles.divider, { backgroundColor: t.hairline }]} />
@@ -257,16 +250,16 @@ export function EditorScreen() {
 
   return (
     <Screen
-      title={existing ? 'Hatırlatıcı' : 'Yeni hatırlatıcı'}
+      title={existing ? s.editor.editTitle : s.editor.newTitle}
       left={{
-        label: 'Vazgeç',
+        label: s.common.cancel,
         icon: 'close',
         symbol: 'xmark',
         onPress: () => dismiss(),
       }}
       right={[
         {
-          label: existing ? 'Kaydet' : 'Ekle',
+          label: existing ? s.editor.save : s.editor.add,
           icon: 'check',
           symbol: 'checkmark',
           prominent: true,
@@ -280,7 +273,7 @@ export function EditorScreen() {
           ref={titleRef}
           value={title}
           onChangeText={setTitle}
-          placeholder="Ne hatırlatayım?"
+          placeholder={s.editor.titlePlaceholder}
           placeholderTextColor={t.textTertiary}
           selectionColor={t.accent}
           style={[type.title, styles.titleInput, { color: t.text }]}
@@ -289,18 +282,18 @@ export function EditorScreen() {
           {...WEB_BLUR_ON_SUBMIT}
           returnKeyType="done"
           maxLength={140}
-          accessibilityLabel="Başlık"
+          accessibilityLabel={s.editor.titleLabel}
         />
         <TextInput
           value={note}
           onChangeText={setNote}
-          placeholder="Not ekle"
+          placeholder={s.editor.notePlaceholder}
           placeholderTextColor={t.textTertiary}
           selectionColor={t.accent}
           style={[type.body, styles.noteInput, { color: t.text }]}
           multiline
           maxLength={1000}
-          accessibilityLabel="Not"
+          accessibilityLabel={s.editor.noteLabel}
         />
 
         <View style={styles.chips}>
@@ -336,7 +329,7 @@ export function EditorScreen() {
         <View style={[styles.card, { backgroundColor: t.surface }]}>
           {field({
             icon: 'calendar',
-            label: 'Tarih',
+            label: s.editor.date,
             value: dateValue,
             active: open === 'date',
             onPress: () => toggle('date'),
@@ -351,7 +344,7 @@ export function EditorScreen() {
           {divider}
           {field({
             icon: 'clock',
-            label: 'Saat',
+            label: s.editor.time,
             value: formatTime(dueAt),
             active: open === 'time',
             onPress: () => toggle('time'),
@@ -365,20 +358,20 @@ export function EditorScreen() {
           {divider}
           <Select<Repeat>
             value={repeat}
-            label="Tekrar"
-            options={REPEATS.map(r => ({ key: r, label: REPEAT_SENTENCE[r] }))}
+            label={s.editor.repeat}
+            options={REPEATS.map(r => ({ key: r, label: s.repeat[r] }))}
             onChange={setRepeat}
           >
             <View style={styles.field}>
               <Icon name="repeat" size={21} color={t.textSecondary} />
               <Txt variant="body" style={styles.fieldLabel}>
-                Tekrar
+                {s.editor.repeat}
               </Txt>
               <Txt
                 variant="body"
                 tone={repeat === 'none' ? 'secondary' : 'accent'}
               >
-                {REPEAT_SENTENCE[repeat]}
+                {s.repeat[repeat]}
               </Txt>
               <View style={styles.selectChevron}>
                 <Icon
@@ -394,13 +387,12 @@ export function EditorScreen() {
 
         {inPast && (
           <Txt variant="footnote" tone="accent" style={styles.hint}>
-            Seçtiğin zaman geçmişte kaldı; bu tarih için bildirim gönderilmez.
+            {s.editor.pastHint}
           </Txt>
         )}
         {repeat === 'monthly' && date.getDate() > 28 && (
           <Txt variant="footnote" tone="secondary" style={styles.hint}>
-            Her ayın {date.getDate()}. günü; daha kısa aylarda ayın son günü
-            hatırlatılır.
+            {s.editor.monthlyHint(date.getDate())}
           </Txt>
         )}
 
@@ -414,7 +406,7 @@ export function EditorScreen() {
                 }}
                 onLayout={e => setPreviewWidth(e.nativeEvent.layout.width)}
                 accessibilityRole="button"
-                accessibilityLabel="Görseli tam ekran aç"
+                accessibilityLabel={s.editor.openImage}
                 style={[
                   styles.preview,
                   { backgroundColor: t.sunken, height: previewHeight },
@@ -443,7 +435,7 @@ export function EditorScreen() {
                 }}
                 hitSlop={8}
                 accessibilityRole="button"
-                accessibilityLabel="Görseli kaldır"
+                accessibilityLabel={s.editor.removeImage}
                 style={styles.remove}
               >
                 <Icon
@@ -458,26 +450,26 @@ export function EditorScreen() {
             <View style={styles.imageRow}>
               <Icon name="image" size={21} color={t.textSecondary} />
               <Txt variant="body" style={styles.fieldLabel}>
-                Görsel
+                {s.editor.image}
               </Txt>
               <PressableScale
                 onPress={() => pick('camera')}
                 style={[styles.pill, { backgroundColor: t.sunken }]}
-                accessibilityLabel="Kamerayla çek"
+                accessibilityLabel={s.editor.takePhoto}
               >
                 <Icon name="camera" size={17} color={t.text} />
                 <Txt variant="footnote" style={styles.pillLabel}>
-                  Kamera
+                  {s.editor.camera}
                 </Txt>
               </PressableScale>
               <PressableScale
                 onPress={() => pick('library')}
                 style={[styles.pill, { backgroundColor: t.sunken }]}
-                accessibilityLabel="Galeriden seç"
+                accessibilityLabel={s.editor.chooseFromLibrary}
               >
                 <Icon name="image" size={17} color={t.text} />
                 <Txt variant="footnote" style={styles.pillLabel}>
-                  Galeri
+                  {s.editor.library}
                 </Txt>
               </PressableScale>
             </View>
@@ -487,7 +479,7 @@ export function EditorScreen() {
         {existing && !isCompleted(existing) && (
           <>
             <Txt variant="caption" tone="tertiary" style={styles.caption}>
-              Ertele
+              {s.snooze.title}
             </Txt>
             <SnoozeTiles
               onPick={option => {
@@ -514,7 +506,7 @@ export function EditorScreen() {
                 tone="onAccent"
                 style={styles.primaryLabel}
               >
-                Tamamlandı
+                {s.editor.done}
               </Txt>
             </PressableScale>
           </>
@@ -530,7 +522,7 @@ export function EditorScreen() {
           >
             <Icon name="undo" size={20} color={t.text} />
             <Txt variant="bodyStrong" style={styles.primaryLabel}>
-              Tamamlanmadı olarak işaretle
+              {s.editor.markUndone}
             </Txt>
           </PressableScale>
         )}
@@ -543,11 +535,11 @@ export function EditorScreen() {
             }}
             haptic="warning"
             style={styles.delete}
-            accessibilityLabel="Hatırlatıcıyı sil"
+            accessibilityLabel={s.editor.delete}
           >
             <Icon name="trash" size={19} color={t.textSecondary} />
             <Txt variant="callout" tone="secondary" style={styles.primaryLabel}>
-              Hatırlatıcıyı sil
+              {s.editor.delete}
             </Txt>
           </PressableScale>
         )}

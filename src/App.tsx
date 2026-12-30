@@ -30,19 +30,25 @@ import {
   initNotifications,
   registerForegroundHandler,
 } from './services/notifications';
+import { settings, useSettings } from './store/settings';
 import { store } from './store/store';
 import { LayoutContext, type AppLayout } from './theme/layout';
 import { ThemeContext, dark, light } from './theme/theme';
 
 export default function App() {
-  const palette = useColorScheme() === 'dark' ? dark : light;
+  const system = useColorScheme();
+  const prefs = useSettings();
+  // Tema tercihi sistemin önüne geçer; "Sistem" seçiliyken telefon izlenir.
+  const scheme = prefs.theme === 'system' ? system : prefs.theme;
+  const palette = scheme === 'dark' ? dark : light;
   const [layout, setLayout] = useState<AppLayout>(() => {
     const { width, height } = Dimensions.get('window');
     return { width, height };
   });
 
   useEffect(() => {
-    initNotifications();
+    // Bildirim düğmelerinin dili tercihlerden gelir.
+    settings.ready.then(initNotifications);
     const unsubscribe = registerForegroundHandler();
     consumeInitialNotification();
     // Uygulama her öne geldiğinde bildirim planını tazele.
@@ -88,20 +94,22 @@ export default function App() {
               }
             }}
           >
-            <OverlayProvider>
-              <NavigationContainer
-                ref={navigationRef}
-                theme={theme}
-                onStateChange={markTransition}
-                documentTitle={{ formatter: () => 'Notiva' }}
-              >
-                <RootNavigator />
-              </NavigationContainer>
-              <DueBanner
-                onComplete={r => complete(r)}
-                onSnooze={r => snooze(r, '10m')}
-              />
-            </OverlayProvider>
+            {prefs.ready && (
+              <OverlayProvider>
+                <NavigationContainer
+                  ref={navigationRef}
+                  theme={theme}
+                  onStateChange={markTransition}
+                  documentTitle={{ formatter: () => 'Notiva' }}
+                >
+                  <RootNavigator />
+                </NavigationContainer>
+                <DueBanner
+                  onComplete={r => complete(r)}
+                  onSnooze={r => snooze(r, '10m')}
+                />
+              </OverlayProvider>
+            )}
             <ToastHost />
           </View>
         </LayoutContext.Provider>

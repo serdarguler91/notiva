@@ -5,6 +5,7 @@ import { onOpenReminder } from '../app/events';
 import { ActionsScreen } from '../screens/ActionsScreen';
 import { ConfirmScreen } from '../screens/ConfirmScreen';
 import { EditorScreen } from '../screens/EditorScreen';
+import { SettingsScreen } from '../screens/SettingsScreen';
 import { ViewerScreen } from '../screens/ViewerScreen';
 import { store, useStore } from '../store/store';
 import { useTheme } from '../theme/theme';
@@ -21,11 +22,12 @@ import type { EditorParams, RootParams } from './types';
 export type EditorStackParams = { Form: EditorParams | undefined };
 
 const Editor = createNativeStackNavigator<EditorStackParams>();
+const Settings = createNativeStackNavigator<{ Preferences: undefined }>();
 const Root = createNativeStackNavigator<RootParams>();
 
 /**
  * Kök yığın: sekmeler ve onların üstünde açılan pencereler. Pencereler
- * iOS'un kendi sunumlarıdır: düzenleyici sayfa biçimli modal, hızlı işlemler
+ * iOS'un kendi sunumlarıdır: düzenleyici ve ayarlar sayfa biçimli modal, hızlı işlemler
  * formSheet (cam), görsel tam ekran.
  */
 export function RootNavigator() {
@@ -62,6 +64,13 @@ export function RootNavigator() {
               initialParams={route.params}
             />
           </Editor.Navigator>
+        )}
+      </Root.Screen>
+      <Root.Screen name="Settings" options={modalOptions}>
+        {() => (
+          <Settings.Navigator screenOptions={stackOptions(t)}>
+            <Settings.Screen name="Preferences" component={SettingsScreen} />
+          </Settings.Navigator>
         )}
       </Root.Screen>
       <Root.Group screenOptions={sheetOptions(t)}>

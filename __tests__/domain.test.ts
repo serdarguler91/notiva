@@ -1,8 +1,12 @@
 import {
   addMonthsClamped,
+  formatDateCaption,
   formatDayLabel,
+  formatEditorDate,
+  formatGroupTitle,
   tomorrowMorning,
 } from '../src/domain/dates';
+import { setLang, upper } from '../src/i18n/locale';
 import {
   DEFAULT_BUDGET,
   alertTimes,
@@ -205,6 +209,43 @@ describe('bölümler ve arama', () => {
     expect(formatDayLabel(at(2026, 12, 28, 23), now)).toBe('Yarın');
     expect(formatDayLabel(at(2026, 12, 26), now)).toBe('Dün');
     expect(formatDayLabel(at(2027, 1, 20), now)).toBe('20 Oca 2027');
+  });
+});
+
+describe('dil', () => {
+  const now = at(2026, 12, 27, 12); // Pazar
+  afterEach(() => setLang('tr'));
+
+  it('Türkçe tarih biçimleri', () => {
+    expect(formatDateCaption(now)).toBe('27 Aralık · Pazar');
+    expect(formatEditorDate(at(2026, 12, 28, 9), now)).toBe('Yarın, 28 Aralık');
+    expect(formatEditorDate(at(2027, 1, 3, 9), now)).toBe('3 Ocak 2027 Pazar');
+    expect(formatGroupTitle(at(2026, 12, 28, 9), now)).toEqual({
+      title: 'Yarın',
+      detail: '28 Aralık Pazartesi',
+    });
+  });
+
+  it('İngilizce tarih biçimleri ve bildirim metni', () => {
+    setLang('en');
+    expect(formatDayLabel(at(2026, 12, 28, 23), now)).toBe('Tomorrow');
+    expect(formatDayLabel(at(2027, 1, 20), now)).toBe('20 Jan 2027');
+    expect(formatDateCaption(now)).toBe('Sunday · 27 December');
+    expect(formatGroupTitle(at(2026, 12, 30, 9), now)).toEqual({
+      title: 'Wednesday',
+      detail: '30 December',
+    });
+    const daily = make(at(2026, 12, 27, 18), 'daily');
+    expect(planNotifications([daily], now)[0].body).toBe('Every day · 18:00');
+    setLang('tr');
+    expect(planNotifications([daily], now)[0].body).toBe('Her gün · 18:00');
+  });
+
+  it('büyük harf Türkçe kurallarıyla', () => {
+    expect(upper('Geciken')).toBe('GECİKEN');
+    expect(upper('Pazartesi · Işık')).toBe('PAZARTESİ · IŞIK');
+    setLang('en');
+    expect(upper('Waiting')).toBe('WAITING');
   });
 });
 

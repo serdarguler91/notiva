@@ -10,6 +10,8 @@ import notifee, {
 import { planNotifications, type PlannedNotification } from '../domain/planner';
 import { effectiveAt, isCompleted } from '../domain/reminders';
 import type { Reminder } from '../domain/types';
+import { strings } from '../i18n/locale';
+import { settings as preferences } from '../store/settings';
 import type {
   DueListener,
   NotificationAction,
@@ -34,17 +36,21 @@ export function setNotificationActionHandler(handler: ActionHandler): void {
   actionHandler = handler;
 }
 
-/** Kategori: bildirimdeki düğmeler. `foreground: true` uygulamayı açar. */
+/**
+ * Kategori: bildirimdeki düğmeler. `foreground: true` uygulamayı açar.
+ * Dil değişince yeniden çağrılır; düğme yazıları geçerli dilden gelir.
+ */
 export async function initNotifications(): Promise<void> {
+  const L = strings().notification;
   try {
     await notifee.setNotificationCategories([
       {
         id: CATEGORY_ID,
         actions: [
-          { id: 'done', title: 'Tamamlandı', foreground: true },
-          { id: 'snooze:10m', title: '10 dk ertele', foreground: true },
-          { id: 'snooze:1h', title: '1 saat ertele', foreground: true },
-          { id: 'snooze:tomorrow', title: 'Yarına ertele', foreground: true },
+          { id: 'done', title: L.done, foreground: true },
+          { id: 'snooze:10m', title: L.snooze10m, foreground: true },
+          { id: 'snooze:1h', title: L.snooze1h, foreground: true },
+          { id: 'snooze:tomorrow', title: L.snoozeTomorrow, foreground: true },
         ],
       },
     ]);
@@ -98,13 +104,14 @@ export function openNotificationSettings(): void {
 const applied = new Map<string, string>();
 let queue: Promise<void> = Promise.resolve();
 
-const signature = (p: PlannedNotification) =>
-  `${p.fireAt}|${p.title}|${p.body}`;
+const signature = (p: PlannedNotification, sound: boolean) =>
+  `${p.fireAt}|${p.title}|${p.body}|${sound ? 1 : 0}`;
 
 async function applyPlan(reminders: Reminder[]): Promise<void> {
   const now = Date.now();
   const plan = planNotifications(reminders, now);
   const wanted = new Set(plan.map(p => p.id));
+  const { sound } = preferences.get();
 
   // 1) Planda olmayan bekleyen bildirimleri kaldır.
   const pending = await notifee.getTriggerNotificationIds();
@@ -121,7 +128,7 @@ async function applyPlan(reminders: Reminder[]): Promise<void> {
     if (p.fireAt <= Date.now() + 500) {
       continue;
     }
-    const sig = signature(p);
+    const sig = signature(p, sound);
     if (pendingSet.has(p.id) && applied.get(p.id) === sig) {
       continue;
     }
@@ -138,11 +145,11 @@ async function applyPlan(reminders: Reminder[]): Promise<void> {
           data: { reminderId: p.reminderId },
           ios: {
             categoryId: CATEGORY_ID,
-            sound: 'default',
+            ...(sound ? { sound: 'default' } : null),
             foregroundPresentationOptions: {
               banner: true,
               list: true,
-              sound: true,
+              sound,
               badge: false,
             },
           },

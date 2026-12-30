@@ -17,6 +17,7 @@ import type {
 } from '../domain/types';
 import { deleteAttachment, pruneAttachments } from '../services/attachments';
 import { syncNotifications } from '../services/notifications';
+import { settings } from './settings';
 
 /**
  * Uygulama durumu. React'ten bağımsız tek bir modül deposudur; böylece
@@ -98,6 +99,8 @@ function sanitize(raw: unknown): Reminder[] {
 }
 
 async function load(): Promise<void> {
+  // Bildirim metinleri dile, sesi tercihe bağlı: önce tercihler okunur.
+  await settings.ready;
   let reminders: Reminder[] = [];
   try {
     const raw = await AsyncStorage.getItem(STORAGE_KEY);

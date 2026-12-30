@@ -1,11 +1,16 @@
 import { trigger } from 'react-native-haptic-feedback';
 
+import { settings } from '../store/settings';
+
 const options = {
   enableVibrateFallback: false,
   ignoreAndroidSystemSettings: false,
 };
 
 const fire = (type: Parameters<typeof trigger>[0]) => {
+  if (!settings.get().haptics) {
+    return;
+  }
   try {
     trigger(type, options);
   } catch {

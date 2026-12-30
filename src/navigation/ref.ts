@@ -2,6 +2,7 @@ import { createNavigationContainerRef } from '@react-navigation/native';
 import { Alert, Platform } from 'react-native';
 
 import { markTransition } from '../app/transition';
+import { strings } from '../i18n/locale';
 import type { ConfirmParams, RootParams } from './types';
 
 export const navigationRef = createNavigationContainerRef<RootParams>();
@@ -30,7 +31,7 @@ export function confirm({
 }: ConfirmParams & { onConfirm: ConfirmHandler }): void {
   if (Platform.OS === 'ios') {
     Alert.alert(params.title, params.message, [
-      { text: 'Vazgeç', style: 'cancel' },
+      { text: strings().common.cancel, style: 'cancel' },
       { text: params.confirm, style: 'destructive', onPress: onConfirm },
     ]);
     return;

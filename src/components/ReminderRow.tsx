@@ -10,11 +10,8 @@ import {
 
 import { formatDayAndTime, formatTime, isSameDay } from '../domain/dates';
 import { effectiveAt, isCompleted, isOverdue } from '../domain/reminders';
-import {
-  REPEAT_SENTENCE,
-  type Reminder,
-  type SnoozeOption,
-} from '../domain/types';
+import type { Reminder, SnoozeOption } from '../domain/types';
+import { useStrings } from '../i18n/useStrings';
 import { useAttachmentUri } from '../services/attachments';
 import { haptics } from '../services/haptics';
 import { NATIVE_DRIVER, useTheme } from '../theme/theme';
@@ -37,20 +34,15 @@ interface Props {
   onViewImage: (path: string) => void;
 }
 
-const SNOOZE_MENU: SelectOption<SnoozeOption>[] = [
-  { key: '10m', label: '10 dakika sonra' },
-  { key: '1h', label: '1 saat sonra' },
-  { key: 'tomorrow', label: 'Yarın 09:00' },
-];
-
 function Thumbnail({ path, onPress }: { path: string; onPress: () => void }) {
   const t = useTheme();
+  const s = useStrings();
   const uri = useAttachmentUri(path);
   return (
     <Pressable
       onPress={onPress}
       hitSlop={6}
-      accessibilityLabel="Görseli büyüt"
+      accessibilityLabel={s.row.enlargeImage}
       style={[styles.thumb, { backgroundColor: t.sunken }]}
     >
       {uri ? (
@@ -78,6 +70,12 @@ export function ReminderRow({
   onViewImage,
 }: Props) {
   const t = useTheme();
+  const s = useStrings();
+  const snoozeMenu: SelectOption<SnoozeOption>[] = [
+    { key: '10m', label: s.snooze.in10m },
+    { key: '1h', label: s.snooze.in1h },
+    { key: 'tomorrow', label: s.snooze.tomorrowAt('09:00') },
+  ];
   const done = isCompleted(reminder);
   const overdue = isOverdue(reminder, now);
   const when = effectiveAt(reminder);
@@ -114,10 +112,9 @@ export function ReminderRow({
 
   let timeLabel: string;
   if (done) {
-    timeLabel = `Tamamlandı · ${formatDayAndTime(
-      reminder.completedAt as number,
-      now,
-    )}`;
+    timeLabel = s.row.completed(
+      formatDayAndTime(reminder.completedAt as number, now),
+    );
   } else if (timeOnly && (isSameDay(when, now) || !overdue)) {
     timeLabel = formatTime(when);
   } else {
@@ -136,11 +133,7 @@ export function ReminderRow({
             checked={checked}
             emphasized={overdue}
             onPress={toggle}
-            label={
-              done
-                ? 'Tamamlanmadı olarak işaretle'
-                : 'Tamamlandı olarak işaretle'
-            }
+            label={done ? s.row.markUndone : s.row.markDone}
           />
         </View>
 
@@ -177,7 +170,7 @@ export function ReminderRow({
                 tone={overdue ? 'accent' : 'secondary'}
                 style={overdue && styles.bold}
               >
-                {overdue ? `Gecikti · ${timeLabel}` : timeLabel}
+                {overdue ? s.row.overdue(timeLabel) : timeLabel}
               </Txt>
               {snoozed && !overdue && (
                 <>
@@ -185,7 +178,7 @@ export function ReminderRow({
                     style={[styles.dot, { backgroundColor: t.textTertiary }]}
                   />
                   <Txt variant="footnote" tone="secondary">
-                    Ertelendi
+                    {s.row.snoozed}
                   </Txt>
                 </>
               )}
@@ -205,7 +198,7 @@ export function ReminderRow({
                     tone="secondary"
                     style={styles.repeat}
                   >
-                    {REPEAT_SENTENCE[reminder.repeat]}
+                    {s.repeat[reminder.repeat]}
                   </Txt>
                 </>
               )}
@@ -236,9 +229,9 @@ export function ReminderRow({
 
         {overdue && (
           <Select<SnoozeOption>
-            title="Ertele"
-            label="Ertele"
-            options={SNOOZE_MENU}
+            title={s.snooze.title}
+            label={s.snooze.title}
+            options={snoozeMenu}
             onChange={option => onSnooze(reminder, option)}
             style={styles.snoozeHost}
           >

@@ -2,6 +2,7 @@ import { useNavigation } from '@react-navigation/native';
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { useStrings } from '../i18n/useStrings';
 import { useTheme } from '../theme/theme';
 import { Glass } from './Glass';
 import { Icon } from './Icon';
@@ -16,11 +17,12 @@ export function SheetHeader({
 }: Pick<SheetPageProps, 'title' | 'subtitle'>) {
   const navigation = useNavigation();
   const t = useTheme();
+  const s = useStrings().common;
   return (
     <View style={styles.header}>
       <PressableScale
         onPress={() => navigation.goBack()}
-        accessibilityLabel="Kapat"
+        accessibilityLabel={s.close}
       >
         <Glass style={styles.button} interactive>
           <Icon name="close" size={20} color={t.text} strokeWidth={2.2} />

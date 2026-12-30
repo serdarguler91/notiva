@@ -15,6 +15,7 @@ import { Txt } from '../components/Txt';
 import { formatDayAndTime } from '../domain/dates';
 import { effectiveAt, isCompleted } from '../domain/reminders';
 import type { Reminder } from '../domain/types';
+import { useStrings } from '../i18n/useStrings';
 import { dismiss } from '../navigation/ref';
 import type { RootParams } from '../navigation/types';
 import { store } from '../store/store';
@@ -26,6 +27,7 @@ import { radius, useTheme } from '../theme/theme';
  */
 export function ActionsScreen() {
   const t = useTheme();
+  const s = useStrings().actions;
   const navigation = useNavigation();
   const { id } = useRoute<RouteProp<RootParams, 'Actions'>>().params;
   // Açıldığı andaki hali: eylemden sonra kapanırken içerik değişmesin.
@@ -33,7 +35,7 @@ export function ActionsScreen() {
 
   if (!r) {
     return (
-      <SheetPage title="Hatırlatıcı bulunamadı">
+      <SheetPage title={s.notFound}>
         <View />
       </SheetPage>
     );
@@ -56,7 +58,7 @@ export function ActionsScreen() {
     <SheetPage
       title={r.title}
       subtitle={
-        done ? 'Tamamlandı' : formatDayAndTime(effectiveAt(r), Date.now())
+        done ? s.completed : formatDayAndTime(effectiveAt(r), Date.now())
       }
     >
       {!done && (
@@ -70,21 +72,21 @@ export function ActionsScreen() {
       <View style={[styles.card, { backgroundColor: t.surface }]}>
         {!done && (
           <>
-            {row('check', 'Tamamlandı', () => {
+            {row('check', s.done, () => {
               dismiss();
               complete(r);
             })}
             {divider}
           </>
         )}
-        {row('note', 'Düzenle', () => {
+        {row('note', s.edit, () => {
           // Önce sayfa kapanır, sonra düzenleyici açılır: iOS aynı anda bir
           // pencereyi kapatıp diğerini açamaz.
           dismiss();
           setTimeout(() => navigation.navigate('Editor', { id: r.id }), 420);
         })}
         {divider}
-        {row('trash', 'Sil', () => {
+        {row('trash', s.delete, () => {
           dismiss();
           remove(r);
         })}

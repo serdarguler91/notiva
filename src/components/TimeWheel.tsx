@@ -9,6 +9,7 @@ import {
   type NativeSyntheticEvent,
 } from 'react-native';
 
+import { useStrings } from '../i18n/useStrings';
 import { haptics } from '../services/haptics';
 import { radius, useTheme } from '../theme/theme';
 import { Txt } from './Txt';
@@ -113,6 +114,7 @@ interface Props {
 /** Saat ve dakika için iki kaydırmalı tekerlek. */
 export function TimeWheel({ hours, minutes, onChange }: Props) {
   const t = useTheme();
+  const s = useStrings();
   return (
     <View style={styles.root}>
       <View
@@ -123,7 +125,7 @@ export function TimeWheel({ hours, minutes, onChange }: Props) {
         count={24}
         value={hours}
         onChange={h => onChange(h, minutes)}
-        label="Saat"
+        label={s.picker.hour}
       />
       <Txt variant="title" tone="secondary" style={styles.colon}>
         :
@@ -132,7 +134,7 @@ export function TimeWheel({ hours, minutes, onChange }: Props) {
         count={60}
         value={minutes}
         onChange={m => onChange(hours, m)}
-        label="Dakika"
+        label={s.picker.minute}
       />
     </View>
   );

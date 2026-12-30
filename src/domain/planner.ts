@@ -1,7 +1,8 @@
+import { strings } from '../i18n/locale';
 import { formatTime } from './dates';
 import { occurrencesAfter } from './recurrence';
 import { isCompleted } from './reminders';
-import { REPEAT_SENTENCE, type Reminder, type Repeat } from './types';
+import type { Reminder, Repeat } from './types';
 
 /**
  * Bildirim planlayıcı (saf fonksiyon; platformdan bağımsız, testlenebilir).
@@ -75,10 +76,11 @@ function bodyFor(r: Reminder, fireAt: number): string {
   if (r.note) {
     return r.note;
   }
+  const L = strings();
   const time = formatTime(fireAt);
   return r.repeat === 'none'
-    ? `Saat ${time}`
-    : `${REPEAT_SENTENCE[r.repeat]} · ${time}`;
+    ? L.notification.at(time)
+    : `${L.repeat[r.repeat]} · ${time}`;
 }
 
 export function notificationId(reminderId: string, fireAt: number): string {

@@ -3,6 +3,7 @@ import { Animated, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { Reminder } from '../domain/types';
+import { useStrings } from '../i18n/useStrings';
 import { haptics } from '../services/haptics';
 import { subscribeDue } from '../services/notifications';
 import { store } from '../store/store';
@@ -23,6 +24,7 @@ interface Props {
  */
 export function DueBanner({ onComplete, onSnooze }: Props) {
   const t = useTheme();
+  const s = useStrings().notification;
   const insets = useSafeAreaInsets();
   const [reminder, setReminder] = useState<Reminder | null>(null);
   const anim = useRef(new Animated.Value(0)).current;
@@ -90,7 +92,7 @@ export function DueBanner({ onComplete, onSnooze }: Props) {
           </View>
           <View style={styles.text}>
             <Txt variant="caption" tone="accent">
-              Şimdi
+              {s.now}
             </Txt>
             <Txt variant="headline" numberOfLines={2}>
               {reminder.title}
@@ -106,7 +108,7 @@ export function DueBanner({ onComplete, onSnooze }: Props) {
             }}
           >
             <Txt variant="callout" style={styles.strong}>
-              10 dk ertele
+              {s.snooze10m}
             </Txt>
           </PressableScale>
           <PressableScale
@@ -117,7 +119,7 @@ export function DueBanner({ onComplete, onSnooze }: Props) {
             }}
           >
             <Txt variant="callout" tone="onAccent" style={styles.strong}>
-              Tamamlandı
+              {s.done}
             </Txt>
           </PressableScale>
         </View>

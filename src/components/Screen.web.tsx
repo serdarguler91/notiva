@@ -9,7 +9,9 @@ import {
   View,
 } from 'react-native';
 
+import { useStrings } from '../i18n/useStrings';
 import { radius, type, useTheme } from '../theme/theme';
+import { FAB_CLEARANCE } from './Fab';
 import { Glass } from './Glass';
 import { Icon } from './Icon';
 import { PressableScale } from './PressableScale';
@@ -28,13 +30,14 @@ export function Screen({
 }: ScreenProps) {
   const navigation = useNavigation();
   const t = useTheme();
+  const s = useStrings();
   const [covered, setCovered] = useState(false);
   const { index } = navigation.getState() ?? { index: 0 };
   const back: HeaderAction | undefined =
     left ??
     (index > 0 && !inTab
       ? {
-          label: 'Geri',
+          label: s.common.back,
           icon: 'chevronLeft',
           symbol: 'xmark',
           onPress: () => navigation.goBack(),
@@ -94,7 +97,7 @@ export function Screen({
                 onPress={() => search.onChange('')}
                 hitSlop={12}
                 accessibilityRole="button"
-                accessibilityLabel="Aramayı temizle"
+                accessibilityLabel={s.list.clearSearch}
                 style={[styles.clear, { backgroundColor: t.textTertiary }]}
               >
                 <Icon name="close" size={12} color={t.sunken} strokeWidth={3} />
@@ -129,7 +132,8 @@ export function Screen({
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   content: { paddingTop: 74, paddingBottom: 32 },
-  inTab: { paddingBottom: 124 },
+  // Sekme çubuğu + sağ alttaki düğme
+  inTab: { paddingBottom: 124 + FAB_CLEARANCE },
   bar: {
     position: 'absolute',
     top: 0,

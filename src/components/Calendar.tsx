@@ -1,12 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import {
-  MONTHS,
-  WEEKDAY_INITIALS_MON_FIRST,
-  daysInMonth,
-  startOfDay,
-} from '../domain/dates';
+import { daysInMonth, startOfDay } from '../domain/dates';
+import { useStrings } from '../i18n/useStrings';
 import { haptics } from '../services/haptics';
 import { useTheme } from '../theme/theme';
 import { Icon } from './Icon';
@@ -24,6 +20,7 @@ const CELL = 40;
 /** Pazartesi ile başlayan ay takvimi. */
 export function Calendar({ value, now, onChange }: Props) {
   const t = useTheme();
+  const s = useStrings();
   const selected = new Date(value);
   const [view, setView] = useState({
     year: selected.getFullYear(),
@@ -64,7 +61,7 @@ export function Calendar({ value, now, onChange }: Props) {
     <View style={styles.root}>
       <View style={styles.header}>
         <Txt variant="headline">
-          {MONTHS[view.month]}{' '}
+          {s.months[view.month]}{' '}
           <Txt variant="headline" tone="tertiary">
             {view.year}
           </Txt>
@@ -75,7 +72,7 @@ export function Calendar({ value, now, onChange }: Props) {
             hitSlop={10}
             style={styles.navButton}
             accessibilityRole="button"
-            accessibilityLabel="Önceki ay"
+            accessibilityLabel={s.picker.previousMonth}
           >
             <Icon
               name="chevronLeft"
@@ -89,7 +86,7 @@ export function Calendar({ value, now, onChange }: Props) {
             hitSlop={10}
             style={styles.navButton}
             accessibilityRole="button"
-            accessibilityLabel="Sonraki ay"
+            accessibilityLabel={s.picker.nextMonth}
           >
             <Icon
               name="chevronRight"
@@ -102,7 +99,7 @@ export function Calendar({ value, now, onChange }: Props) {
       </View>
 
       <View style={styles.row}>
-        {WEEKDAY_INITIALS_MON_FIRST.map(d => (
+        {s.weekdayInitials.map(d => (
           <View key={d} style={styles.cell}>
             <Txt variant="caption" tone="tertiary">
               {d}
@@ -127,7 +124,7 @@ export function Calendar({ value, now, onChange }: Props) {
                 style={styles.cell}
                 accessibilityRole="button"
                 accessibilityState={{ selected: isSelected }}
-                accessibilityLabel={`${day} ${MONTHS[view.month]}`}
+                accessibilityLabel={s.date(day, s.months[view.month], null)}
                 onPress={() => {
                   haptics.selection();
                   onChange(view.year, view.month, day);

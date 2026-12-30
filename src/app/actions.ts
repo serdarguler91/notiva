@@ -1,6 +1,7 @@
 import { LayoutAnimation, Platform } from 'react-native';
 
 import { formatDayAndTime } from '../domain/dates';
+import { strings } from '../i18n/locale';
 import { snoozeTarget } from '../domain/reminders';
 import type { Reminder, SnoozeOption } from '../domain/types';
 import { haptics } from '../services/haptics';
@@ -42,10 +43,11 @@ export function complete(r: Reminder, withHaptic = true): void {
   }
   animateLayout();
   const after = store.get(r.id);
+  const L = strings().toast;
   showToast(
     r.repeat === 'none' || !after
-      ? 'Tamamlandı'
-      : `Sıradaki: ${formatDayAndTime(after.dueAt, Date.now())}`,
+      ? L.completed
+      : L.next(formatDayAndTime(after.dueAt, Date.now())),
     undo(before),
   );
 }
@@ -64,7 +66,7 @@ export function snooze(r: Reminder, option: SnoozeOption): void {
   haptics.light();
   animateLayout();
   showToast(
-    `Ertelendi · ${formatDayAndTime(target, Date.now())}`,
+    strings().toast.snoozed(formatDayAndTime(target, Date.now())),
     undo(before),
   );
 }
@@ -75,11 +77,11 @@ export function remove(r: Reminder): void {
     return;
   }
   animateLayout();
-  showToast('Hatırlatıcı silindi', undo(before));
+  showToast(strings().toast.deleted, undo(before));
 }
 
 export function clearCompleted(): void {
   animateLayout();
   store.clearCompleted();
-  showToast('Tamamlananlar temizlendi');
+  showToast(strings().toast.cleared);
 }
