@@ -17,6 +17,7 @@ ve önizleme tarayıcıda, iOS derlemesi GitHub Actions'ta yapılır.
 - Tekrarlı iş tamamlanınca sıradaki tarihe geçer
 - İsteğe bağlı görsel: kamera ya da galeri; dosya kalıcı klasöre kopyalanır, göreli yol saklanır
 - Bölümler: Bugün, Yaklaşan, Tamamlanan; Türkçe harflere duyarsız arama
+- Satırı sola kaydırarak silme (az çekince sil düğmesi, sonuna kadar çekince doğrudan siler); geri alınabilir
 - Görsel detayda kırpılmadan görünür; dokununca tam ekran açılır (iOS'ta iki parmakla yakınlaşır)
 - iOS 26+ tasarım dili: Liquid Glass sekme çubuğu ve düğmeler, yerel takvim, saat seçici ve menüler
 - Ayarlar: tema (sistem, açık, koyu), dil (Türkçe, İngilizce), bildirim sesi, titreşim

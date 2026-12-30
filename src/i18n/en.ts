@@ -97,6 +97,7 @@ export const en: Strings = {
     add: 'New reminder',
     settings: 'Settings',
     clearCompleted: 'Delete completed',
+    clearAll: 'Delete all',
     confirmClearTitle: 'Delete completed reminders?',
     confirmClearMessage: n =>
       `${n} completed ${plural(
@@ -117,6 +118,7 @@ export const en: Strings = {
     markDone: 'Mark as completed',
     markUndone: 'Mark as not completed',
     enlargeImage: 'Enlarge image',
+    delete: 'Delete',
   },
 
   repeat: {

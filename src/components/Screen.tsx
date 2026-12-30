@@ -5,7 +5,7 @@ import type {
   NativeStackHeaderItem,
   NativeStackNavigationOptions,
 } from '@react-navigation/native-stack';
-import React, { useLayoutEffect } from 'react';
+import React, { useLayoutEffect, useState } from 'react';
 import { Animated, StyleSheet, View, useAnimatedValue } from 'react-native';
 
 import { useStrings } from '../i18n/useStrings';
@@ -13,6 +13,7 @@ import { haptics } from '../services/haptics';
 import { useTheme } from '../theme/theme';
 import { FAB_CLEARANCE } from './Fab';
 import type { HeaderAction, ScreenProps } from './screenTypes';
+import { ScrollLockContext } from './scrollLock';
 
 /**
  * Ekran iskeleti. Başlık iOS'un kendi gezinme çubuğudur: cam düğmeler, arama
@@ -34,6 +35,8 @@ export function Screen({
   const barHeight = useHeaderHeight();
   // İlk kaydırmaya kadar "en üstte" sayılır.
   const scrollY = useAnimatedValue(-1000);
+  // Bir satır yana kaydırılırken dikey kaydırma durur.
+  const [locked, setLocked] = useState(false);
 
   useLayoutEffect(() => {
     const item = (a: HeaderAction): NativeStackHeaderItem => ({
@@ -44,6 +47,8 @@ export function Screen({
       variant: a.prominent ? 'prominent' : 'plain',
       tintColor: a.prominent ? t.accent : t.text,
       disabled: a.disabled,
+      // iOS 26+: düğmenin cam zemini gizlenir, yalnızca ikon kalır.
+      hidesSharedBackground: a.bare,
       onPress: () => {
         haptics.light();
         a.onPress();
@@ -94,9 +99,12 @@ export function Screen({
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         showsVerticalScrollIndicator={false}
+        scrollEnabled={!locked}
         contentContainerStyle={[styles.content, inTab && styles.inTab]}
       >
-        {children}
+        <ScrollLockContext.Provider value={setLocked}>
+          {children}
+        </ScrollLockContext.Provider>
       </Animated.ScrollView>
       {isLiquidGlassSupported && barHeight > 0 ? (
         // ScrollView'dan sonra gelmeli: iOS, ekranın ana kaydırmasını ilk alt

@@ -6,9 +6,15 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import { Animated, Easing, StyleSheet, View } from 'react-native';
+import { Animated, Easing, Pressable, StyleSheet, View } from 'react-native';
 
-import { clearCompleted, complete, snooze, uncomplete } from '../app/actions';
+import {
+  clearCompleted,
+  complete,
+  remove,
+  snooze,
+  uncomplete,
+} from '../app/actions';
 import { usePermission } from '../app/permission';
 import { useNow } from '../app/useNow';
 import { EmptyState } from '../components/EmptyState';
@@ -16,6 +22,7 @@ import { Icon, Logo } from '../components/Icon';
 import { PressableScale } from '../components/PressableScale';
 import { ReminderRow } from '../components/ReminderRow';
 import { Screen } from '../components/Screen';
+import { SwipeRow } from '../components/SwipeRow';
 import type { HeaderAction } from '../components/screenTypes';
 import { Txt } from '../components/Txt';
 import { formatDateCaption, formatGroupTitle } from '../domain/dates';
@@ -30,6 +37,7 @@ import {
 import type { Reminder } from '../domain/types';
 import { useStrings } from '../i18n/useStrings';
 import { confirm } from '../navigation/ref';
+import { haptics } from '../services/haptics';
 import { openNotificationSettings } from '../services/notifications';
 import { useStore } from '../store/store';
 import { NATIVE_DRIVER, elevation, radius, useTheme } from '../theme/theme';
@@ -121,18 +129,19 @@ export function ListScreen({ section }: { section: Section }) {
 
   const rows = (items: Reminder[], timeOnly: boolean) =>
     items.map((r, i) => (
-      <ReminderRow
-        key={r.id}
-        reminder={r}
-        now={now}
-        timeOnly={timeOnly}
-        divider={i < items.length - 1}
-        onOpen={open}
-        onToggle={toggle}
-        onActions={actions}
-        onSnooze={snooze}
-        onViewImage={view}
-      />
+      <SwipeRow key={r.id} label={s.row.delete} onDelete={() => remove(r)}>
+        <ReminderRow
+          reminder={r}
+          now={now}
+          timeOnly={timeOnly}
+          divider={i < items.length - 1}
+          onOpen={open}
+          onToggle={toggle}
+          onActions={actions}
+          onSnooze={snooze}
+          onViewImage={view}
+        />
+      </SwipeRow>
     ));
 
   const group = (
@@ -141,6 +150,8 @@ export function ListScreen({ section }: { section: Section }) {
     detail: string | null,
     items: Reminder[],
     timeOnly: boolean,
+    /** Başlığın sağındaki eylem (ör. "Tümünü sil") */
+    action?: { label: string; a11y: string; onPress: () => void },
   ) => (
     <View key={key} style={styles.group}>
       <View style={styles.groupHead}>
@@ -151,6 +162,19 @@ export function ListScreen({ section }: { section: Section }) {
           <Txt variant="footnote" tone="tertiary" style={styles.groupDetail}>
             {detail}
           </Txt>
+        )}
+        {action && (
+          <Pressable
+            onPress={action.onPress}
+            hitSlop={12}
+            accessibilityRole="button"
+            accessibilityLabel={action.a11y}
+            style={styles.groupAction}
+          >
+            <Txt variant="footnote" tone="accent" style={styles.strong}>
+              {action.label}
+            </Txt>
+          </Pressable>
         )}
       </View>
       <View
@@ -254,7 +278,19 @@ export function ListScreen({ section }: { section: Section }) {
           subtitle={s.list.emptyCompleted.subtitle}
         />
       ) : (
-        group('completed', s.tabs.completed, null, sections.completed, false)
+        group('completed', s.tabs.completed, null, sections.completed, false, {
+          label: s.list.clearAll,
+          a11y: s.list.clearCompleted,
+          onPress: () => {
+            haptics.light();
+            confirm({
+              title: s.list.confirmClearTitle,
+              message: s.list.confirmClearMessage(count),
+              confirm: s.list.confirmClearAction,
+              onConfirm: clearCompleted,
+            });
+          },
+        })
       );
   }
 
@@ -264,29 +300,15 @@ export function ListScreen({ section }: { section: Section }) {
       label: s.list.settings,
       icon: 'settings',
       symbol: 'gearshape',
+      bare: true,
       onPress: () => navigation.navigate('Settings'),
     },
   ];
-  if (section === 'completed' && count > 0) {
-    right.push({
-      label: s.list.clearCompleted,
-      icon: 'trash',
-      symbol: 'trash',
-      onPress: () =>
-        confirm({
-          title: s.list.confirmClearTitle,
-          message: s.list.confirmClearMessage(count),
-          confirm: s.list.confirmClearAction,
-          onConfirm: clearCompleted,
-        }),
-    });
-  }
-
   return (
     <Screen
       title={s.tabs[section]}
       inTab
-      leading={<Logo size={34} ink={t.text} accent={t.accent} />}
+      leading={<Logo size={42} ink={t.text} accent={t.accent} />}
       search={{
         placeholder: s.list.searchPlaceholder,
         label: s.list.search,
@@ -347,6 +369,7 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   groupDetail: { marginLeft: 8 },
+  groupAction: { marginLeft: 'auto' },
   card: { borderRadius: radius.lg },
   cardClip: { borderRadius: radius.lg, overflow: 'hidden' },
   notice: {

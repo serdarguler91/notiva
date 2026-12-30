@@ -16,6 +16,7 @@ import { Glass } from './Glass';
 import { Icon } from './Icon';
 import { PressableScale } from './PressableScale';
 import type { HeaderAction, ScreenProps } from './screenTypes';
+import { ScrollLockContext } from './scrollLock';
 import { Txt } from './Txt';
 
 /** Tarayıcı önizlemesi: iOS gezinme çubuğunun (başlık, cam düğmeler, arama) JS karşılığı. */
@@ -32,6 +33,7 @@ export function Screen({
   const t = useTheme();
   const s = useStrings();
   const [covered, setCovered] = useState(false);
+  const [locked, setLocked] = useState(false);
   const { index } = navigation.getState() ?? { index: 0 };
   const back: HeaderAction | undefined =
     left ??
@@ -44,29 +46,35 @@ export function Screen({
         }
       : undefined);
 
-  const button = (a: HeaderAction) => (
-    <PressableScale
-      key={a.label}
-      onPress={a.onPress}
-      disabled={a.disabled}
-      accessibilityLabel={a.label}
-      accessibilityState={{ disabled: !!a.disabled }}
-    >
-      <Glass
-        style={styles.button}
-        tint={a.prominent && !a.disabled ? t.accent : undefined}
+  const button = (a: HeaderAction) => {
+    const color = a.disabled
+      ? t.textTertiary
+      : a.prominent
+      ? t.onAccent
+      : t.text;
+    return (
+      <PressableScale
+        key={a.label}
+        onPress={a.onPress}
+        disabled={a.disabled}
+        accessibilityLabel={a.label}
+        accessibilityState={{ disabled: !!a.disabled }}
       >
-        <Icon
-          name={a.icon}
-          size={20}
-          strokeWidth={2.2}
-          color={
-            a.disabled ? t.textTertiary : a.prominent ? t.onAccent : t.text
-          }
-        />
-      </Glass>
-    </PressableScale>
-  );
+        {a.bare ? (
+          <View style={styles.button}>
+            <Icon name={a.icon} size={25} color={color} strokeWidth={1.9} />
+          </View>
+        ) : (
+          <Glass
+            style={styles.button}
+            tint={a.prominent && !a.disabled ? t.accent : undefined}
+          >
+            <Icon name={a.icon} size={20} strokeWidth={2.2} color={color} />
+          </Glass>
+        )}
+      </PressableScale>
+    );
+  };
 
   return (
     <View style={[styles.flex, { backgroundColor: t.bg }]}>
@@ -75,6 +83,7 @@ export function Screen({
         keyboardShouldPersistTaps="handled"
         scrollEventThrottle={32}
         showsVerticalScrollIndicator={false}
+        scrollEnabled={!locked}
         onScroll={e => setCovered(e.nativeEvent.contentOffset.y > 4)}
         contentContainerStyle={[styles.content, inTab && styles.inTab]}
       >
@@ -105,7 +114,9 @@ export function Screen({
             ) : null}
           </View>
         ) : null}
-        {children}
+        <ScrollLockContext.Provider value={setLocked}>
+          {children}
+        </ScrollLockContext.Provider>
       </ScrollView>
       <View
         pointerEvents="box-none"

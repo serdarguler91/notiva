@@ -105,6 +105,7 @@ export const tr = {
     add: 'Yeni hatırlatıcı',
     settings: 'Ayarlar',
     clearCompleted: 'Tamamlananları sil',
+    clearAll: 'Tümünü sil',
     confirmClearTitle: 'Tamamlananlar silinsin mi?',
     confirmClearMessage: (n: number) =>
       `${n} tamamlanmış hatırlatıcı kalıcı olarak silinecek.`,
@@ -121,6 +122,7 @@ export const tr = {
     markDone: 'Tamamlandı olarak işaretle',
     markUndone: 'Tamamlanmadı olarak işaretle',
     enlargeImage: 'Görseli büyüt',
+    delete: 'Sil',
   },
 
   repeat: {

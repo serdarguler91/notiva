@@ -12,6 +12,8 @@ export interface HeaderAction {
   /** iOS'taki SF Symbol karşılığı */
   symbol: HeaderSymbol;
   onPress: () => void;
+  /** Cam zemin olmadan yalnızca ikon (ayarlar) */
+  bare?: boolean;
   /** Vurgulu düğme: kaydet / ekle */
   prominent?: boolean;
   disabled?: boolean;

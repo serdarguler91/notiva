@@ -87,8 +87,14 @@ export function SettingsScreen() {
     <Switch
       value={value}
       onValueChange={onChange}
-      trackColor={{ true: t.accent, false: t.sunken }}
-      ios_backgroundColor={t.sunken}
+      trackColor={{
+        true: t.accent,
+        // Kapalı hali iOS'ta sistemin kendi rengi kalır.
+        false: Platform.OS === 'web' ? t.sunken : undefined,
+      }}
+      // React Native iOS anahtarını varsayılan olarak üste hizalar
+      // (alignSelf: flex-start); satırın ortasına alınır.
+      style={styles.toggle}
       {...WEB_SWITCH}
     />
   );
@@ -229,6 +235,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
   },
   rowLabel: { flex: 1, marginLeft: 14 },
+  toggle: { alignSelf: 'center' },
   chevron: { marginLeft: 6 },
   divider: { height: StyleSheet.hairlineWidth, marginLeft: 51 },
   about: { alignItems: 'center', marginTop: 38, paddingHorizontal: 24 },
