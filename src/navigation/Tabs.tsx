@@ -4,10 +4,12 @@ import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useNow } from '../app/useNow';
 import { FAB_GAP, Fab } from '../components/Fab';
 import { useStrings } from '../i18n/useStrings';
 import { useTheme } from '../theme/theme';
 import { TABS } from './tabs.config';
+import { TODAY_ICONS } from './todayIcons';
 import type { TabParams } from './types';
 
 const Tab = createNativeBottomTabNavigator<TabParams>();
@@ -25,6 +27,8 @@ export function Tabs() {
   const s = useStrings();
   const insets = useSafeAreaInsets();
   const navigation = useNavigation();
+  // "Bugün" ikonunda ayın günü yazar; gece yarısında kendiliğinden değişir.
+  const day = new Date(useNow(60_000)).getDate();
   return (
     <View style={styles.flex}>
       <Tab.Navigator
@@ -41,7 +45,9 @@ export function Tabs() {
             component={tab.component}
             options={{
               title: s.tabs[tab.section],
-              tabBarIcon: { type: 'sfSymbol', name: tab.symbol },
+              tabBarIcon: tab.symbol
+                ? { type: 'sfSymbol', name: tab.symbol }
+                : { type: 'image', source: TODAY_ICONS[day - 1], tinted: true },
             }}
           />
         ))}

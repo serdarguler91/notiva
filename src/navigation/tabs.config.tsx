@@ -26,15 +26,17 @@ export const TABS = [
   {
     name: 'Today',
     section: 'today',
-    icon: 'sun',
-    symbol: 'sun.max.fill',
+    // Güneş yerine tarih: uygulama gece de kullanılır. İkon, içinde ayın
+    // günü yazan takvimdir (iOS'ta todayIcons, web'de CalendarDayIcon).
+    icon: 'calendar',
+    symbol: null,
     component: listStack('today'),
   },
   {
     name: 'Upcoming',
     section: 'upcoming',
-    icon: 'calendar',
-    symbol: 'calendar',
+    icon: 'calendarClock',
+    symbol: 'calendar.badge.clock',
     component: listStack('upcoming'),
   },
   {
@@ -50,7 +52,7 @@ export const TABS = [
   section: Section;
   /** Web önizlemesindeki ikon */
   icon: IconName;
-  /** iOS'taki SF Symbol */
-  symbol: string;
+  /** iOS'taki SF Symbol; "Bugün" için yok (resim kullanılır) */
+  symbol: string | null;
   component: () => React.JSX.Element;
 }>;

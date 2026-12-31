@@ -5,7 +5,7 @@ import type {
   NativeStackHeaderItem,
   NativeStackNavigationOptions,
 } from '@react-navigation/native-stack';
-import React, { useLayoutEffect, useState } from 'react';
+import React, { useLayoutEffect } from 'react';
 import { Animated, StyleSheet, View, useAnimatedValue } from 'react-native';
 
 import { useStrings } from '../i18n/useStrings';
@@ -13,7 +13,6 @@ import { haptics } from '../services/haptics';
 import { useTheme } from '../theme/theme';
 import { FAB_CLEARANCE } from './Fab';
 import type { HeaderAction, ScreenProps } from './screenTypes';
-import { ScrollLockContext } from './scrollLock';
 
 /**
  * Ekran iskeleti. Başlık iOS'un kendi gezinme çubuğudur: cam düğmeler, arama
@@ -35,8 +34,6 @@ export function Screen({
   const barHeight = useHeaderHeight();
   // İlk kaydırmaya kadar "en üstte" sayılır.
   const scrollY = useAnimatedValue(-1000);
-  // Bir satır yana kaydırılırken dikey kaydırma durur.
-  const [locked, setLocked] = useState(false);
 
   useLayoutEffect(() => {
     const item = (a: HeaderAction): NativeStackHeaderItem => ({
@@ -99,12 +96,13 @@ export function Screen({
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         showsVerticalScrollIndicator={false}
-        scrollEnabled={!locked}
+        // Yatay başlayan hareket (satırı kaydırarak silme) listeyi dikeyde
+        // oynatmasın. scrollEnabled ile kilitlemek olmaz: iOS kaydırılamayan
+        // görünümde üst boşluğu kaldırır, içerik başlığın altına girer.
+        directionalLockEnabled
         contentContainerStyle={[styles.content, inTab && styles.inTab]}
       >
-        <ScrollLockContext.Provider value={setLocked}>
-          {children}
-        </ScrollLockContext.Provider>
+        {children}
       </Animated.ScrollView>
       {isLiquidGlassSupported && barHeight > 0 ? (
         // ScrollView'dan sonra gelmeli: iOS, ekranın ana kaydırmasını ilk alt

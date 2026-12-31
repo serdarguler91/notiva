@@ -9,11 +9,11 @@ import {
   snoozeReminder,
   uncompleteReminder,
 } from '../domain/reminders';
-import type {
-  Reminder,
-  ReminderDraft,
-  Repeat,
-  SnoozeOption,
+import {
+  REPEATS,
+  type Reminder,
+  type ReminderDraft,
+  type SnoozeOption,
 } from '../domain/types';
 import { deleteAttachment, pruneAttachments } from '../services/attachments';
 import { syncNotifications } from '../services/notifications';
@@ -60,7 +60,6 @@ function commit(reminders: Reminder[]): void {
   syncNotifications(reminders);
 }
 
-const REPEATS: Repeat[] = ['none', 'daily', 'weekly', 'monthly'];
 const num = (v: unknown): number | null =>
   typeof v === 'number' && Number.isFinite(v) ? v : null;
 

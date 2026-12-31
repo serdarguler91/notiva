@@ -6,6 +6,7 @@ import { useNavigation } from '@react-navigation/native';
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { useNow } from '../app/useNow';
 import { FAB_GAP, Fab } from '../components/Fab';
 import { TAB_BAR_HEIGHT, TabBar } from '../components/TabBar';
 import { useStrings } from '../i18n/useStrings';
@@ -33,6 +34,7 @@ export function Tabs() {
 function GlassTabBar({ state, navigation }: BottomTabBarProps) {
   const s = useStrings();
   const root = useNavigation();
+  const day = new Date(useNow(60_000)).getDate();
   const current = state.routes[state.index]
     .name as (typeof TABS)[number]['name'];
   return (
@@ -50,6 +52,7 @@ function GlassTabBar({ state, navigation }: BottomTabBarProps) {
             key: tab.name,
             label: s.tabs[tab.section],
             icon: tab.icon,
+            day: tab.section === 'today' ? day : undefined,
           }))}
         />
       </View>

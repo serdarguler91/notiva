@@ -11,9 +11,9 @@ ve önizleme tarayıcıda, iOS derlemesi GitHub Actions'ta yapılır.
 ## Özellikler
 
 - Hatırlatıcı ekle, düzenle, sil: başlık, not, tarih, saat
-- Tekrar: yok, günlük, haftalık, aylık (aylıkta "ayın 31'i" kısa aylarda son güne sabitlenir)
+- Tekrar: yok; gün içinde 1, 2, 3, 4, 6, 8 ya da 12 saatte bir; günlük, haftalık, aylık (aylıkta "ayın 31'i" kısa aylarda son güne sabitlenir)
 - Bildirimde ve uygulamada **Tamamlandı** ve **Ertele** (10 dk, 1 saat, yarın 09:00);
-  bildirim düğmeleri uygulamayı açar
+  bildirim düğmeleri uygulamayı açar. Uygulama içinde erteleme yalnızca vakti gelmiş hatırlatıcıda görünür
 - Tekrarlı iş tamamlanınca sıradaki tarihe geçer
 - İsteğe bağlı görsel: kamera ya da galeri; dosya kalıcı klasöre kopyalanır, göreli yol saklanır
 - Bölümler: Bugün, Yaklaşan, Tamamlanan; Türkçe harflere duyarsız arama

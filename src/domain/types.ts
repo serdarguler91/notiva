@@ -1,4 +1,30 @@
-export type Repeat = 'none' | 'daily' | 'weekly' | 'monthly';
+/** Menüdeki sırayla: önce gün içi aralıklar, sonra günlük ve üstü. */
+export const REPEATS = [
+  'none',
+  'h1',
+  'h2',
+  'h3',
+  'h4',
+  'h6',
+  'h8',
+  'h12',
+  'daily',
+  'weekly',
+  'monthly',
+] as const;
+
+export type Repeat = (typeof REPEATS)[number];
+
+/** Gün içi tekrarların aralığı (saat). Diğer tekrarlarda yoktur. */
+export const REPEAT_HOURS: Partial<Record<Repeat, number>> = {
+  h1: 1,
+  h2: 2,
+  h3: 3,
+  h4: 4,
+  h6: 6,
+  h8: 8,
+  h12: 12,
+};
 
 export type SnoozeOption = '10m' | '1h' | 'tomorrow';
 

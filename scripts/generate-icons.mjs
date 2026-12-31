@@ -239,6 +239,33 @@ await json(`${assets}/LaunchBackground.colorset/Contents.json`, {
   info,
 });
 
+// --- "Bugün" sekmesi: içinde ayın günü yazan takvim (1-31) ------------------
+// iOS sekme çubuğu resmi tek renge boyar (şablon); bu yüzden yalnızca siyah ve
+// saydamlık kullanılır. Hangi günün gösterileceğini Tabs.tsx seçer.
+const dayIcon = (day, size) =>
+  `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 28 28" fill="none"><rect x="3.6" y="4.6" width="20.8" height="19.4" rx="5.2" stroke="#000" stroke-width="1.9"/><path d="M3.6 10.4h20.8" stroke="#000" stroke-width="1.9"/><text x="14" y="20.7" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="9.6" fill="#000">${day}</text></svg>`;
+await mkdir(join(root, 'src/navigation/today'), { recursive: true });
+for (let day = 1; day <= 31; day += 1) {
+  for (const scale of [2, 3]) {
+    await render(
+      dayIcon(day, 28 * scale),
+      `src/navigation/today/day-${day}@${scale}x.png`,
+      { size: 28 * scale },
+    );
+  }
+}
+await writeFile(
+  join(root, 'src/navigation/todayIcons.ts'),
+  `// Bu dosyayı scripts/generate-icons.mjs üretir; elle düzenleme.
+import type { ImageSourcePropType } from 'react-native';
+
+/** Ayın günü → sekme ikonu. Dizin: gün - 1. */
+export const TODAY_ICONS: ImageSourcePropType[] = [
+${Array.from({ length: 31 }, (_, i) => `  require('./today/day-${i + 1}.png'),`).join('\n')}
+];
+`,
+);
+
 // --- Web ---------------------------------------------------------------------
 const web = appIcon({ variant: 'default' });
 await render(web, 'web-public/favicon-32.png', { size: 32, round: true });

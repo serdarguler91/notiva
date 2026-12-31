@@ -13,7 +13,7 @@ import { SheetPage } from '../components/SheetPage';
 import { SnoozeTiles } from '../components/SnoozeTiles';
 import { Txt } from '../components/Txt';
 import { formatDayAndTime } from '../domain/dates';
-import { effectiveAt, isCompleted } from '../domain/reminders';
+import { effectiveAt, isCompleted, isOverdue } from '../domain/reminders';
 import type { Reminder } from '../domain/types';
 import { useStrings } from '../i18n/useStrings';
 import { dismiss } from '../navigation/ref';
@@ -61,7 +61,8 @@ export function ActionsScreen() {
         done ? s.completed : formatDayAndTime(effectiveAt(r), Date.now())
       }
     >
-      {!done && (
+      {/* Erteleme yalnızca vakti gelmiş hatırlatıcıda sunulur. */}
+      {isOverdue(r, Date.now()) && (
         <SnoozeTiles
           onPick={option => {
             dismiss();

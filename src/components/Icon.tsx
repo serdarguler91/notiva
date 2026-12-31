@@ -1,5 +1,5 @@
 import React from 'react';
-import Svg, { Circle, Path } from 'react-native-svg';
+import Svg, { Circle, Path, Rect, Text as SvgText } from 'react-native-svg';
 
 /**
  * Tek çizgi kalınlığında, yuvarlak uçlu küçük ikon seti (24×24 ızgara).
@@ -78,6 +78,14 @@ const PATHS = {
   chevronUpDown: ['M8 9.5L12 5.5l4 4', 'M8 14.5l4 4 4-4'],
   expand: ['M14 4h6v6', 'M20 4l-7 7', 'M10 20H4v-6', 'M4 20l7-7'],
   undo: ['M9 7L4.5 11.5 9 16', 'M5 11.500h9a5 5 0 0 1 0 10h-2'],
+  calendarClock: [
+    'M11.5 20h-5A2.5 2.5 0 0 1 4 17.5v-10A2.5 2.5 0 0 1 6.5 5h11A2.5 2.5 0 0 1 20 7.5V11',
+    'M4 10h16',
+    'M8.5 3v4',
+    'M15.5 3v4',
+    'M17.5 21.5a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z',
+    'M17.5 15.9v1.7l1.2.8',
+  ],
   moon: ['M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7Z'],
   phone: [
     'M8.5 3h7A2.5 2.5 0 0 1 18 5.5v13a2.5 2.5 0 0 1-2.5 2.5h-7A2.5 2.5 0 0 1 6 18.5v-13A2.5 2.5 0 0 1 8.5 3Z',
@@ -131,6 +139,48 @@ export function Icon({ name, size = 22, color, strokeWidth = 1.8 }: Props) {
           strokeLinejoin="round"
         />
       ))}
+    </Svg>
+  );
+}
+
+/**
+ * İçinde ayın günü yazan takvim: "Bugün" sekmesi. iOS'taki karşılığı
+ * scripts/generate-icons.mjs ile üretilen resimlerdir.
+ */
+export function CalendarDayIcon({
+  day,
+  size = 22,
+  color,
+  strokeWidth = 1.8,
+}: {
+  day: number;
+  size?: number;
+  color: string;
+  strokeWidth?: number;
+}) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 28 28" fill="none">
+      <Rect
+        x={3.6}
+        y={4.6}
+        width={20.8}
+        height={19.4}
+        rx={5.2}
+        stroke={color}
+        strokeWidth={strokeWidth}
+      />
+      <Path d="M3.6 10.4h20.8" stroke={color} strokeWidth={strokeWidth} />
+      <SvgText
+        x={14}
+        y={20.7}
+        textAnchor="middle"
+        fontSize={9.6}
+        fontWeight="700"
+        fontFamily="Inter, -apple-system, Helvetica, Arial, sans-serif"
+        fill={color}
+      >
+        {day}
+      </SvgText>
     </Svg>
   );
 }

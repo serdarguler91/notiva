@@ -212,6 +212,45 @@ describe('bölümler ve arama', () => {
   });
 });
 
+describe('gün içi tekrar', () => {
+  const HOUR = 3600_000;
+  const anchor = at(2026, 12, 27, 9);
+
+  it('sabit aralıkla ilerler ve gece yarısını aşar', () => {
+    expect(occurrenceAt(anchor, 'h2', 3)).toBe(anchor + 6 * HOUR);
+    expect(occurrencesAfter(anchor, 'h8', at(2026, 12, 27, 12), 3)).toEqual([
+      at(2026, 12, 27, 17),
+      at(2026, 12, 28, 1),
+      at(2026, 12, 28, 9),
+    ]);
+  });
+
+  it('sıradaki tekrar şimdiden kesin olarak sonradır', () => {
+    expect(nextOccurrenceAfter(anchor, 'h1', at(2026, 12, 27, 9))).toBe(
+      at(2026, 12, 27, 10),
+    );
+    expect(nextOccurrenceAfter(anchor, 'h3', at(2026, 12, 29, 13, 30))).toBe(
+      at(2026, 12, 29, 15),
+    );
+    expect(nextOccurrenceAfter(anchor, 'h12', at(2026, 12, 26))).toBe(anchor);
+  });
+
+  it('tamamlanınca sıradaki aralığa geçer, bildirimleri planlar', () => {
+    const now = at(2026, 12, 27, 11, 20);
+    const r = make(anchor, 'h2');
+    const done = completeReminder(r, now);
+    expect(done.completedAt).toBeNull();
+    expect(done.dueAt).toBe(at(2026, 12, 27, 13));
+    const plan = planNotifications([done], now);
+    expect(plan.slice(0, 3).map(p => p.fireAt)).toEqual([
+      at(2026, 12, 27, 13),
+      at(2026, 12, 27, 15),
+      at(2026, 12, 27, 17),
+    ]);
+    expect(plan[0].body).toBe('2 saatte bir · 13:00');
+  });
+});
+
 describe('dil', () => {
   const now = at(2026, 12, 27, 12); // Pazar
   afterEach(() => setLang('tr'));

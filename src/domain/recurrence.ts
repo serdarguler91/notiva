@@ -1,5 +1,5 @@
-import { DAY, addDays, addMonthsClamped } from './dates';
-import type { Repeat } from './types';
+import { DAY, HOUR, addDays, addMonthsClamped } from './dates';
+import { REPEAT_HOURS, type Repeat } from './types';
 
 type Repeating = Exclude<Repeat, 'none'>;
 
@@ -7,18 +7,24 @@ type Repeating = Exclude<Repeat, 'none'>;
  * Serinin k. tekrarı (k = 0 çapanın kendisi).
  * Her tekrar çapadan hesaplanır; böylece aylık tekrarda
  * 31 Oca → 28 Şub → 31 Mar olur, 28'e takılıp kalmaz.
+ * Gün içi tekrarlar (ör. 2 saatte bir) sabit aralıktır: geçen süre sayılır,
+ * yaz saati geçişinde duvar saati kayar ama aralık bozulmaz.
  */
 export function occurrenceAt(
   anchorAt: number,
   repeat: Repeating,
   k: number,
 ): number {
+  const hours = REPEAT_HOURS[repeat];
+  if (hours) {
+    return anchorAt + k * hours * HOUR;
+  }
   switch (repeat) {
     case 'daily':
       return addDays(anchorAt, k);
     case 'weekly':
       return addDays(anchorAt, k * 7);
-    case 'monthly':
+    default:
       return addMonthsClamped(anchorAt, k);
   }
 }
@@ -38,7 +44,8 @@ function estimateIndex(
       (b.getFullYear() - a.getFullYear()) * 12 + (b.getMonth() - a.getMonth());
     return Math.max(0, months - 1);
   }
-  const period = repeat === 'daily' ? DAY : 7 * DAY;
+  const hours = REPEAT_HOURS[repeat];
+  const period = hours ? hours * HOUR : repeat === 'daily' ? DAY : 7 * DAY;
   // Yaz saati geçişleri için bir adım geriden başla.
   return Math.max(0, Math.floor((after - anchorAt) / period) - 1);
 }

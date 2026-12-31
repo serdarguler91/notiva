@@ -127,6 +127,13 @@ export const tr = {
 
   repeat: {
     none: 'Yok',
+    h1: 'Saatte bir',
+    h2: '2 saatte bir',
+    h3: '3 saatte bir',
+    h4: '4 saatte bir',
+    h6: '6 saatte bir',
+    h8: '8 saatte bir',
+    h12: '12 saatte bir',
     daily: 'Her gün',
     weekly: 'Her hafta',
     monthly: 'Her ay',
@@ -162,6 +169,8 @@ export const tr = {
     pastHint: 'Bu saat geçti; bildirim gönderilmez.',
     monthlyHint: (day: number) =>
       `Her ayın ${day}. günü hatırlatılır; daha kısa aylarda ayın son günü.`,
+    hourlyHint:
+      'Sık tekrarlarda bildirimler yaklaşık bir gün ilerisine kadar planlanır; uygulamayı açtıkça yenilenir.',
     image: 'Görsel',
     camera: 'Kamera',
     library: 'Galeri',

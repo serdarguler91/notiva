@@ -16,7 +16,6 @@ import { Glass } from './Glass';
 import { Icon } from './Icon';
 import { PressableScale } from './PressableScale';
 import type { HeaderAction, ScreenProps } from './screenTypes';
-import { ScrollLockContext } from './scrollLock';
 import { Txt } from './Txt';
 
 /** Tarayıcı önizlemesi: iOS gezinme çubuğunun (başlık, cam düğmeler, arama) JS karşılığı. */
@@ -33,7 +32,6 @@ export function Screen({
   const t = useTheme();
   const s = useStrings();
   const [covered, setCovered] = useState(false);
-  const [locked, setLocked] = useState(false);
   const { index } = navigation.getState() ?? { index: 0 };
   const back: HeaderAction | undefined =
     left ??
@@ -83,7 +81,6 @@ export function Screen({
         keyboardShouldPersistTaps="handled"
         scrollEventThrottle={32}
         showsVerticalScrollIndicator={false}
-        scrollEnabled={!locked}
         onScroll={e => setCovered(e.nativeEvent.contentOffset.y > 4)}
         contentContainerStyle={[styles.content, inTab && styles.inTab]}
       >
@@ -114,9 +111,7 @@ export function Screen({
             ) : null}
           </View>
         ) : null}
-        <ScrollLockContext.Provider value={setLocked}>
-          {children}
-        </ScrollLockContext.Provider>
+        {children}
       </ScrollView>
       <View
         pointerEvents="box-none"

@@ -123,6 +123,13 @@ export const en: Strings = {
 
   repeat: {
     none: 'Never',
+    h1: 'Every hour',
+    h2: 'Every 2 hours',
+    h3: 'Every 3 hours',
+    h4: 'Every 4 hours',
+    h6: 'Every 6 hours',
+    h8: 'Every 8 hours',
+    h12: 'Every 12 hours',
     daily: 'Every day',
     weekly: 'Every week',
     monthly: 'Every month',
@@ -156,6 +163,8 @@ export const en: Strings = {
     pastHint: 'This time has passed, so no notification will be sent.',
     monthlyHint: day =>
       `Repeats on day ${day} of each month, or on the last day of shorter months.`,
+    hourlyHint:
+      'For frequent repeats, notifications are scheduled about a day ahead and renewed whenever you open the app.',
     image: 'Image',
     camera: 'Camera',
     library: 'Photos',

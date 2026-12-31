@@ -27,6 +27,15 @@ export const DEFAULT_BUDGET = 60;
 /** Bir hatırlatıcı için en fazla kaç ileri tarihli bildirim planlanır. */
 export const HORIZON: Record<Repeat, number> = {
   none: 1,
+  // Gün içi tekrarlar bütçeyi hızlı tüketir: yaklaşık bir-üç gün ilerisi
+  // planlanır, uygulama açıldıkça ufuk ileri kayar.
+  h1: 24,
+  h2: 14,
+  h3: 10,
+  h4: 8,
+  h6: 8,
+  h8: 6,
+  h12: 6,
   daily: 14,
   weekly: 8,
   monthly: 6,

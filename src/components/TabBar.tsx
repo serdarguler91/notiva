@@ -4,13 +4,15 @@ import { Animated, Pressable, StyleSheet, View } from 'react-native';
 import { haptics } from '../services/haptics';
 import { NATIVE_DRIVER, useTheme } from '../theme/theme';
 import { Glass } from './Glass';
-import { Icon, type IconName } from './Icon';
+import { CalendarDayIcon, Icon, type IconName } from './Icon';
 import { Txt } from './Txt';
 
 export interface Tab<K extends string> {
   key: K;
   label: string;
   icon: IconName;
+  /** Verilirse ikon yerine içinde bu gün yazan takvim çizilir */
+  day?: number;
   badge?: number;
 }
 
@@ -84,12 +86,21 @@ export function TabBar<K extends string>({ tabs, value, onChange }: Props<K>) {
               }}
             >
               <View>
-                <Icon
-                  name={tab.icon}
-                  size={23}
-                  color={active ? t.accent : t.textSecondary}
-                  strokeWidth={active ? 2.1 : 1.8}
-                />
+                {tab.day ? (
+                  <CalendarDayIcon
+                    day={tab.day}
+                    size={26}
+                    color={active ? t.accent : t.textSecondary}
+                    strokeWidth={active ? 2.1 : 1.8}
+                  />
+                ) : (
+                  <Icon
+                    name={tab.icon}
+                    size={23}
+                    color={active ? t.accent : t.textSecondary}
+                    strokeWidth={active ? 2.1 : 1.8}
+                  />
+                )}
                 {!!tab.badge && (
                   <View style={[styles.badge, { backgroundColor: t.accent }]}>
                     <Txt

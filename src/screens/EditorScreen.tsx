@@ -39,8 +39,13 @@ import {
   withDate,
   withTime,
 } from '../domain/dates';
-import { isCompleted } from '../domain/reminders';
-import type { Reminder, Repeat } from '../domain/types';
+import { isCompleted, isOverdue } from '../domain/reminders';
+import {
+  REPEATS,
+  REPEAT_HOURS,
+  type Reminder,
+  type Repeat,
+} from '../domain/types';
 import { useStrings } from '../i18n/useStrings';
 import type { PickSource } from '../services/attachmentTypes';
 import {
@@ -57,8 +62,6 @@ import { radius, type, useTheme } from '../theme/theme';
 // react-native-web henüz `submitBehavior` tanımıyor; Enter yeni satır açmasın.
 const WEB_BLUR_ON_SUBMIT =
   Platform.OS === 'web' ? ({ blurOnSubmit: true } as object) : null;
-
-const REPEATS: Repeat[] = ['none', 'daily', 'weekly', 'monthly'];
 
 const animate = () => animateLayout(220);
 
@@ -390,6 +393,11 @@ export function EditorScreen() {
             {s.editor.pastHint}
           </Txt>
         )}
+        {REPEAT_HOURS[repeat] && (
+          <Txt variant="footnote" tone="secondary" style={styles.hint}>
+            {s.editor.hourlyHint}
+          </Txt>
+        )}
         {repeat === 'monthly' && date.getDate() > 28 && (
           <Txt variant="footnote" tone="secondary" style={styles.hint}>
             {s.editor.monthlyHint(date.getDate())}
@@ -476,7 +484,8 @@ export function EditorScreen() {
           )}
         </View>
 
-        {existing && !isCompleted(existing) && (
+        {/* Erteleme yalnızca vakti gelmiş hatırlatıcıda: çalan alarmı ertelemek gibi. */}
+        {existing && isOverdue(existing, now) && (
           <>
             <Txt variant="caption" tone="tertiary" style={styles.caption}>
               {s.snooze.title}
@@ -487,6 +496,10 @@ export function EditorScreen() {
                 snooze(existing, option);
               }}
             />
+          </>
+        )}
+        {existing && !isCompleted(existing) && (
+          <>
             <PressableScale
               onPress={() => {
                 dismiss();

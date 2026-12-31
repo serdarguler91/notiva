@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Animated,
   Easing,
@@ -11,12 +11,14 @@ import {
 } from 'react-native';
 
 import { haptics } from '../services/haptics';
-import { NATIVE_DRIVER, useTheme } from '../theme/theme';
+import { useTheme } from '../theme/theme';
 import { Icon } from './Icon';
-import { useScrollLock } from './scrollLock';
 
-/** Açık kalan sil düğmesinin genişliği */
-const ACTION_WIDTH = 76;
+/** Sil düğmesinin çapı ve satır kenarlarına uzaklığı */
+const BUTTON = 48;
+const MARGIN = 14;
+/** Düğme açık kaldığında satırın kaydığı uzaklık */
+const OPEN = BUTTON + MARGIN * 2;
 /** Satır bu orandan fazla çekilip bırakılırsa doğrudan silinir. */
 const FULL_SWIPE = 0.55;
 
@@ -35,31 +37,36 @@ interface Props {
 }
 
 /**
- * Sola kaydırınca sil düğmesini açan satır (iOS listelerindeki hareket).
- * Biraz çekince düğme açık kalır; sonuna kadar çekince satır silinir.
+ * Sola kaydırınca sil düğmesini açan satır; iOS Mail'deki hareketin karşılığı.
+ * Satır kayarken yuvarlak düğme büyüyerek belirir, biraz çekince açık kalır;
+ * daha çok çekince düğme satır boyunca uzar ve bırakınca satır silinir.
+ *
+ * Genişlik de canlandırıldığı için hareket JS tarafında sürülür. Ekranın
+ * kaydırması kilitlenmez (kilitlemek iOS'ta içeriği başlığın altına iter);
+ * yatay başlayan harekette dikey kaymayı ScrollView'un yön kilidi önler.
  */
 export function SwipeRow({ label, onDelete, children }: Props) {
   const t = useTheme();
-  const lock = useScrollLock();
   const x = useRef(new Animated.Value(0)).current;
-  /** Satırın durduğu konum: 0 (kapalı) ya da -ACTION_WIDTH (açık) */
+  /** Satırın durduğu konum: 0 (kapalı) ya da -OPEN (açık) */
   const rest = useRef(0);
-  const width = useRef(0);
+  const [width, setWidth] = useState(0);
+  const widthRef = useRef(0);
   const armed = useRef(false);
   /** Son hareketin bittiği an (tarayıcıdaki sahte tıklamayı ayıklamak için) */
   const endedAt = useRef(0);
   const [active, setActive] = useState(false);
-  const latest = useRef({ onDelete, lock });
-  latest.current = { onDelete, lock };
+  const latest = useRef(onDelete);
+  latest.current = onDelete;
 
   const { handle, pan, remove } = useMemo(() => {
     const settle = (to: number, done?: () => void) => {
       rest.current = to;
       Animated.timing(x, {
         toValue: to,
-        duration: 200,
+        duration: 220,
         easing: Easing.out(Easing.cubic),
-        useNativeDriver: NATIVE_DRIVER,
+        useNativeDriver: false,
       }).start(({ finished }) => {
         if (!finished) {
           return;
@@ -85,14 +92,13 @@ export function SwipeRow({ label, onDelete, children }: Props) {
         openRow = null;
       }
       haptics.warning();
-      settle(-width.current, () => latest.current.onDelete());
+      settle(-widthRef.current, () => latest.current());
     };
 
     const position = (g: PanResponderGestureState) =>
-      Math.max(-width.current, Math.min(0, rest.current + g.dx));
+      Math.max(-widthRef.current, Math.min(0, rest.current + g.dx));
 
     const finish = (g: PanResponderGestureState, cancelled: boolean) => {
-      latest.current.lock(false);
       armed.current = false;
       endedAt.current = Date.now();
       const at = position(g);
@@ -103,15 +109,14 @@ export function SwipeRow({ label, onDelete, children }: Props) {
       }
       if (
         !cancelled &&
-        (at < -width.current * FULL_SWIPE ||
-          (g.vx < -1.3 && at < -ACTION_WIDTH))
+        (at < -widthRef.current * FULL_SWIPE || (g.vx < -1.3 && at < -OPEN))
       ) {
         removeRow();
         return;
       }
-      if (at < -ACTION_WIDTH / 2 && g.vx < 0.4) {
+      if (at < -OPEN / 2 && g.vx < 0.4) {
         openRow = self;
-        settle(-ACTION_WIDTH);
+        settle(-OPEN);
       } else {
         self.close();
       }
@@ -130,14 +135,13 @@ export function SwipeRow({ label, onDelete, children }: Props) {
         if (openRow && openRow !== self) {
           openRow.close();
         }
-        latest.current.lock(true);
         setActive(true);
         x.stopAnimation();
       },
       onPanResponderMove: (_e, g) => {
         const at = position(g);
         x.setValue(at);
-        const past = at < -width.current * FULL_SWIPE;
+        const past = at < -widthRef.current * FULL_SWIPE;
         if (past !== armed.current) {
           armed.current = past;
           haptics.selection();
@@ -150,13 +154,12 @@ export function SwipeRow({ label, onDelete, children }: Props) {
     return { handle: self, pan: responder, remove: removeRow };
   }, [x]);
 
-  // Satır listeden ayrılırken açık satır kaydı ve kaydırma kilidi kalmasın.
-  React.useEffect(
+  // Satır listeden ayrılırken açık satır kaydı kalmasın.
+  useEffect(
     () => () => {
       if (openRow === handle) {
         openRow = null;
       }
-      latest.current.lock(false);
     },
     [handle],
   );
@@ -165,7 +168,7 @@ export function SwipeRow({ label, onDelete, children }: Props) {
   // açılır; iOS'ta dokunuş zaten iptal edilir. Hareketin hemen ardından gelen
   // tıklama, satıra ulaşmadan yakalama aşamasında yutulur.
   const content = useRef<React.ComponentRef<typeof View>>(null);
-  React.useEffect(() => {
+  useEffect(() => {
     const node = content.current as unknown as {
       addEventListener?: (t: string, l: (e: Event) => void, c: boolean) => void;
       removeEventListener?: (
@@ -187,24 +190,55 @@ export function SwipeRow({ label, onDelete, children }: Props) {
     return () => node.removeEventListener?.('click', guard, true);
   }, []);
 
+  // Düğme: satır OPEN kadar kayana dek büyüyerek belirir; sonrasında sol
+  // kenarı satırı izler ve düğme satır boyunca uzar.
+  const full = Math.max(width, OPEN + 1);
+  const buttonWidth = x.interpolate({
+    inputRange: [-full, -OPEN, 0],
+    outputRange: [full - MARGIN * 2, BUTTON, BUTTON],
+    extrapolate: 'clamp',
+  });
+  const scale = x.interpolate({
+    inputRange: [-OPEN, -12, 0],
+    outputRange: [1, 0.35, 0.35],
+    extrapolate: 'clamp',
+  });
+  const opacity = x.interpolate({
+    inputRange: [-OPEN * 0.6, -10, 0],
+    outputRange: [1, 0, 0],
+    extrapolate: 'clamp',
+  });
+
   return (
-    <View onLayout={e => (width.current = e.nativeEvent.layout.width)}>
+    <View
+      onLayout={e => {
+        widthRef.current = e.nativeEvent.layout.width;
+        setWidth(e.nativeEvent.layout.width);
+      }}
+    >
       {active && (
-        <View
-          style={[
-            StyleSheet.absoluteFill,
-            styles.actions,
-            { backgroundColor: t.accent },
-          ]}
-        >
-          <Pressable
-            onPress={remove}
-            accessibilityRole="button"
-            accessibilityLabel={label}
-            style={styles.button}
+        <View style={[StyleSheet.absoluteFill, styles.actions]}>
+          <Animated.View
+            style={[
+              styles.button,
+              {
+                width: buttonWidth,
+                opacity,
+                backgroundColor: t.accent,
+                transform: [{ scale }],
+              },
+            ]}
           >
-            <Icon name="trash" size={22} color={t.onAccent} strokeWidth={2} />
-          </Pressable>
+            <Pressable
+              onPress={remove}
+              hitSlop={10}
+              accessibilityRole="button"
+              accessibilityLabel={label}
+              style={styles.hit}
+            >
+              <Icon name="trash" size={21} color={t.onAccent} strokeWidth={2} />
+            </Pressable>
+          </Animated.View>
         </View>
       )}
       <Animated.View
@@ -219,10 +253,12 @@ export function SwipeRow({ label, onDelete, children }: Props) {
 }
 
 const styles = StyleSheet.create({
-  actions: { flexDirection: 'row', justifyContent: 'flex-end' },
-  button: {
-    width: ACTION_WIDTH,
+  actions: {
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
+    justifyContent: 'flex-end',
+    paddingRight: MARGIN,
   },
+  button: { height: BUTTON, borderRadius: BUTTON / 2, overflow: 'hidden' },
+  hit: { flex: 1, alignItems: 'center', justifyContent: 'center' },
 });

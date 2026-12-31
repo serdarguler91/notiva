@@ -1,0 +1,37 @@
+// Bu dosyayı scripts/generate-icons.mjs üretir; elle düzenleme.
+import type { ImageSourcePropType } from 'react-native';
+
+/** Ayın günü → sekme ikonu. Dizin: gün - 1. */
+export const TODAY_ICONS: ImageSourcePropType[] = [
+  require('./today/day-1.png'),
+  require('./today/day-2.png'),
+  require('./today/day-3.png'),
+  require('./today/day-4.png'),
+  require('./today/day-5.png'),
+  require('./today/day-6.png'),
+  require('./today/day-7.png'),
+  require('./today/day-8.png'),
+  require('./today/day-9.png'),
+  require('./today/day-10.png'),
+  require('./today/day-11.png'),
+  require('./today/day-12.png'),
+  require('./today/day-13.png'),
+  require('./today/day-14.png'),
+  require('./today/day-15.png'),
+  require('./today/day-16.png'),
+  require('./today/day-17.png'),
+  require('./today/day-18.png'),
+  require('./today/day-19.png'),
+  require('./today/day-20.png'),
+  require('./today/day-21.png'),
+  require('./today/day-22.png'),
+  require('./today/day-23.png'),
+  require('./today/day-24.png'),
+  require('./today/day-25.png'),
+  require('./today/day-26.png'),
+  require('./today/day-27.png'),
+  require('./today/day-28.png'),
+  require('./today/day-29.png'),
+  require('./today/day-30.png'),
+  require('./today/day-31.png'),
+];
